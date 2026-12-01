@@ -1,0 +1,1 @@
+{% load ui %}{% with p=person.profile %}{% if p.avatar %}<img class="avatar{% if size %} avatar-{{ size }}{% endif %}" src="{{ p.avatar.url }}" alt="{{ p.display_name }}">{% else %}<span class="avatar{% if size %} avatar-{{ size }}{% endif %}" style="--hue: {{ person.username|hue }}" title="{{ p.display_name }}" aria-hidden="true">{{ p.initials }}</span>{% endif %}{% endwith %}

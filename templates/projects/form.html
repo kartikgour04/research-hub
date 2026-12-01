@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_new %}New project{% else %}Project settings{% endif %}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-7">
+    <div class="page-header">
+      <div>
+        <h1>{% if is_new %}Start a project{% else %}Project settings{% endif %}</h1>
+        <p>{% if is_new %}You will be the owner and can invite members and reviewers next.{% else %}{{ project.title }}{% endif %}</p>
+      </div>
+    </div>
+    <form method="post" class="card card-soft" novalidate>{% csrf_token %}
+      <div class="card-body p-4">{% include 'includes/form.html' %}</div>
+      <div class="card-footer bg-transparent d-flex gap-2 p-3">
+        <button class="btn btn-primary" type="submit">{% if is_new %}Create project{% else %}Save{% endif %}</button>
+        <a class="btn btn-outline-secondary" href="{% if project %}{{ project.get_absolute_url }}{% else %}{% url 'project_list' %}{% endif %}">Cancel</a>
+        {% if project %}<a class="btn btn-outline-danger ms-auto" href="{% url 'project_delete' project.pk %}"><i class="bi bi-trash"></i> Delete project</a>{% endif %}
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,130 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Library{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{% if active_folder %}<i class="bi bi-folder2-open"></i> {{ active_folder.name }}{% else %}Your library{% endif %}</h1>
+    <p>{{ page.paginator.count }} of {{ total }} paper{{ total|pluralize }}{% if is_filtered %} match your filters{% endif %}.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <div class="dropdown">
+      <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" type="button"><i class="bi bi-download"></i> Export</button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li><a class="dropdown-item" href="{% url 'paper_export' %}{% query_with style='bibtex' page='' %}">BibTeX (.bib)</a></li>
+        <li><a class="dropdown-item" href="{% url 'paper_export' %}{% query_with style='apa' page='' %}">APA (.txt)</a></li>
+      </ul>
+    </div>
+    <a class="btn btn-outline-primary" href="{% url 'discover' %}"><i class="bi bi-compass"></i> Import from arXiv</a>
+    <a class="btn btn-primary" href="{% url 'paper_add' %}"><i class="bi bi-plus-lg"></i> Add paper</a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <aside class="col-lg-3">
+    <div class="sticky-side d-flex flex-column gap-3">
+      <form method="get" class="card card-soft p-3">
+        {% if filters.folder %}<input type="hidden" name="folder" value="{{ filters.folder }}">{% endif %}
+        {% if filters.tag %}<input type="hidden" name="tag" value="{{ filters.tag }}">{% endif %}
+        <label class="form-label small fw-semibold" for="q">Search</label>
+        <input class="form-control mb-2" id="q" name="q" value="{{ q }}" placeholder="Title, author, abstract…">
+        <label class="form-label small fw-semibold" for="author">Author</label>
+        <input class="form-control mb-2" id="author" name="author" value="{{ filters.author }}" placeholder="e.g. Hinton">
+        <div class="row g-2">
+          <div class="col-6">
+            <label class="form-label small fw-semibold" for="year">Year</label>
+            <select class="form-select" id="year" name="year">
+              <option value="">Any</option>
+              {% for y in years %}<option value="{{ y }}" {% if filters.year == y|stringformat:'s' %}selected{% endif %}>{{ y }}</option>{% endfor %}
+            </select>
+          </div>
+          <div class="col-6">
+            <label class="form-label small fw-semibold" for="source">Source</label>
+            <select class="form-select" id="source" name="source">
+              <option value="">Any</option>
+              {% for key, label in sources %}<option value="{{ key }}" {% if filters.source == key %}selected{% endif %}>{{ label }}</option>{% endfor %}
+            </select>
+          </div>
+        </div>
+        <label class="form-label small fw-semibold mt-2" for="sort">Sort by</label>
+        <select class="form-select mb-3" id="sort" name="sort">
+          <option value="newest" {% if filters.sort == 'newest' %}selected{% endif %}>Recently added</option>
+          <option value="oldest" {% if filters.sort == 'oldest' %}selected{% endif %}>Oldest added</option>
+          <option value="year" {% if filters.sort == 'year' %}selected{% endif %}>Publication year</option>
+          <option value="title" {% if filters.sort == 'title' %}selected{% endif %}>Title A–Z</option>
+        </select>
+        <div class="d-flex gap-2">
+          <button class="btn btn-primary flex-fill" type="submit"><i class="bi bi-funnel"></i> Apply</button>
+          {% if is_filtered %}<a class="btn btn-outline-secondary" href="{% url 'paper_list' %}">Clear</a>{% endif %}
+        </div>
+      </form>
+
+      <div class="card card-soft filter-card">
+        <div class="card-header d-flex justify-content-between align-items-center">Folders <a class="small fw-normal" href="{% url 'folder_list' %}">Manage</a></div>
+        <div class="list-group list-group-flush">
+          <a class="list-group-item list-group-item-action {% if not filters.folder %}active{% endif %}" href="{% query_with folder='' page='' %}">All papers <span class="count">{{ total }}</span></a>
+          {% for f in folders %}
+            <a class="list-group-item list-group-item-action {% if filters.folder == f.pk|stringformat:'s' %}active{% endif %}" href="{% query_with folder=f.pk page='' %}"><span><i class="bi bi-folder2"></i> {{ f.name }}</span> <span class="count">{{ f.total }}</span></a>
+          {% empty %}
+            <div class="list-group-item meta">No folders yet.</div>
+          {% endfor %}
+        </div>
+      </div>
+
+      {% if tags %}
+      <div class="card card-soft p-3">
+        <div class="section-title mb-2">Tags</div>
+        <div class="d-flex flex-wrap gap-1">
+          {% for t in tags %}
+            <a class="tag {% if filters.tag == t.name %}tag-outline{% endif %}" href="{% if filters.tag == t.name %}{% query_with tag='' page='' %}{% else %}{% query_with tag=t.name page='' %}{% endif %}">{{ t.name }} <span class="opacity-75">{{ t.total }}</span></a>
+          {% endfor %}
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </aside>
+
+  <section class="col-lg-9">
+    {% if filters.tag or filters.year or filters.author or q %}
+      <div class="d-flex flex-wrap gap-2 mb-3 align-items-center">
+        <span class="meta">Filters:</span>
+        {% if q %}<a class="tag tag-neutral" href="{% query_with q='' page='' %}">"{{ q }}" <i class="bi bi-x"></i></a>{% endif %}
+        {% if filters.tag %}<a class="tag tag-neutral" href="{% query_with tag='' page='' %}">tag: {{ filters.tag }} <i class="bi bi-x"></i></a>{% endif %}
+        {% if filters.year %}<a class="tag tag-neutral" href="{% query_with year='' page='' %}">year: {{ filters.year }} <i class="bi bi-x"></i></a>{% endif %}
+        {% if filters.author %}<a class="tag tag-neutral" href="{% query_with author='' page='' %}">author: {{ filters.author }} <i class="bi bi-x"></i></a>{% endif %}
+      </div>
+    {% endif %}
+    <div class="card card-soft">
+      {% for paper in papers %}
+        <article class="paper-item">
+          <div class="d-flex justify-content-between gap-3">
+            <a class="paper-title" href="{{ paper.get_absolute_url }}">{{ paper.title }}</a>
+            <div class="d-flex gap-2 align-items-start flex-shrink-0">
+              {% if paper.pdf %}<span class="source-badge" title="PDF attached"><i class="bi bi-file-earmark-pdf"></i> PDF</span>{% endif %}
+              <span class="source-badge">{{ paper.get_source_display }}</span>
+            </div>
+          </div>
+          <div class="meta mt-1">{{ paper.short_authors }}{% if paper.year %} · {{ paper.year }}{% endif %}</div>
+          {% if paper.abstract %}<p class="clamp-2 small mt-2 mb-2">{{ paper.abstract }}</p>{% endif %}
+          <div class="d-flex flex-wrap gap-1">
+            {% for t in paper.tags.all %}<a class="tag" href="{% query_with tag=t.name page='' %}">{{ t.name }}</a>{% endfor %}
+          </div>
+        </article>
+      {% empty %}
+        <div class="empty-state">
+          <i class="bi bi-journal-plus"></i>
+          {% if is_filtered %}
+            <p class="mb-2">No papers match these filters.</p>
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'paper_list' %}">Clear filters</a>
+          {% else %}
+            <p class="mb-3">Your library is empty. Add your first paper or import one from arXiv.</p>
+            <a class="btn btn-primary btn-sm" href="{% url 'paper_add' %}">Add paper</a>
+            <a class="btn btn-outline-primary btn-sm" href="{% url 'discover' %}">Search arXiv</a>
+          {% endif %}
+        </div>
+      {% endfor %}
+    </div>
+    {% include 'includes/pagination.html' %}
+  </section>
+</div>
+{% endblock %}

@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}Discover on arXiv{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Discover papers</h1>
+    <p>Search millions of arXiv preprints and import any result into your library with one click.</p>
+  </div>
+  <a class="btn btn-outline-secondary" href="{% url 'paper_add' %}"><i class="bi bi-upc-scan"></i> Add by DOI instead</a>
+</div>
+
+<form method="get" class="card card-soft p-3 mb-4">
+  <div class="row g-2 align-items-center">
+    <div class="col-md">
+      <div class="input-group">
+        <span class="input-group-text bg-transparent"><i class="bi bi-search"></i></span>
+        <input class="form-control form-control-lg" name="q" value="{{ q }}" placeholder="e.g. graph neural networks, au:hinton, or 1706.03762" aria-label="Search arXiv" autofocus>
+      </div>
+    </div>
+    <div class="col-md-auto">
+      <select class="form-select form-select-lg" name="sort" aria-label="Sort">
+        <option value="relevance" {% if sort == 'relevance' %}selected{% endif %}>Most relevant</option>
+        <option value="submittedDate" {% if sort == 'submittedDate' %}selected{% endif %}>Newest</option>
+      </select>
+    </div>
+    <div class="col-md-auto"><button class="btn btn-primary btn-lg w-100" type="submit">Search</button></div>
+  </div>
+  <div class="meta small mt-2">Tip: arXiv field prefixes work — <code>ti:</code> title, <code>au:</code> author, <code>abs:</code> abstract, <code>cat:</code> category (e.g. <code>cat:cs.CL AND ti:summarization</code>).</div>
+</form>
+
+{% if error %}
+  <div class="alert alert-warning d-flex gap-2 align-items-start"><i class="bi bi-wifi-off fs-5"></i><div><strong>arXiv search is unavailable right now.</strong><br>{{ error }}</div></div>
+{% endif %}
+
+{% if q and not error %}
+  <div class="card card-soft">
+    <div class="card-header d-flex justify-content-between"><span>Results for “{{ q }}”</span><span class="meta fw-normal">Page {{ page_number }}</span></div>
+    {% for r in results %}
+      <article class="discover-result p-3 p-md-4">
+        <div class="d-flex flex-wrap justify-content-between gap-3">
+          <div class="flex-grow-1" style="min-width: 0; flex-basis: 20rem">
+            <a class="paper-title" href="{{ r.url }}" target="_blank" rel="noopener noreferrer">{{ r.title }}</a>
+            <div class="meta mt-1">{{ r.authors|truncatechars:160 }}{% if r.year %} · {{ r.year }}{% endif %} · arXiv:{{ r.arxiv_id }}</div>
+            <div class="d-flex flex-wrap gap-1 mt-2">{% for c in r.categories %}<span class="tag tag-neutral">{{ c }}</span>{% endfor %}</div>
+            <details class="mt-2">
+              <summary class="small text-primary" style="cursor:pointer">Preview abstract</summary>
+              <p class="small abstract mt-2 mb-0">{{ r.abstract }}</p>
+            </details>
+          </div>
+          <div class="d-flex flex-column gap-2 align-items-stretch" style="min-width: 9rem">
+            {% if r.imported_pk %}
+              <a class="btn btn-sm btn-outline-success" href="{% url 'paper_detail' r.imported_pk %}"><i class="bi bi-check2-circle"></i> In library</a>
+            {% else %}
+              <form method="post" action="{% url 'import_arxiv' %}">{% csrf_token %}
+                <input type="hidden" name="arxiv_id" value="{{ r.arxiv_id }}">
+                <input type="hidden" name="title" value="{{ r.title }}">
+                <input type="hidden" name="authors" value="{{ r.authors|truncatechars:500 }}">
+                <input type="hidden" name="abstract" value="{{ r.abstract }}">
+                <input type="hidden" name="year" value="{{ r.year|default:'' }}">
+                <input type="hidden" name="url" value="{{ r.url }}">
+                <input type="hidden" name="doi" value="{{ r.doi }}">
+                <input type="hidden" name="categories" value="{{ r.categories_csv }}">
+                <input type="hidden" name="next" value="{{ request.get_full_path }}">
+                <button class="btn btn-sm btn-primary w-100" type="submit"><i class="bi bi-download"></i> Import</button>
+              </form>
+            {% endif %}
+            {% if r.pdf_url %}<a class="btn btn-sm btn-outline-secondary" href="{{ r.pdf_url }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-file-earmark-pdf"></i> PDF</a>{% endif %}
+          </div>
+        </div>
+      </article>
+    {% empty %}
+      <div class="empty-state"><i class="bi bi-search"></i>No arXiv results. Try fewer or broader words.</div>
+    {% endfor %}
+    {% if prev_start is not None or next_start %}
+      <div class="card-footer bg-transparent d-flex justify-content-between">
+        {% if prev_start is not None %}<a class="btn btn-sm btn-outline-secondary" href="?q={{ q|urlencode }}&sort={{ sort }}&start={{ prev_start }}">&laquo; Previous</a>{% else %}<span></span>{% endif %}
+        {% if next_start %}<a class="btn btn-sm btn-outline-secondary" href="?q={{ q|urlencode }}&sort={{ sort }}&start={{ next_start }}">Next &raquo;</a>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+{% elif not q %}
+  <div class="row g-3">
+    <div class="col-12"><div class="eyebrow mb-2">Try a topic</div>
+      <div class="d-flex flex-wrap gap-2">
+        <a class="tag" href="?q=large+language+models">large language models</a>
+        <a class="tag" href="?q=graph+neural+networks">graph neural networks</a>
+        <a class="tag" href="?q=diffusion+models">diffusion models</a>
+        <a class="tag" href="?q=reinforcement+learning">reinforcement learning</a>
+        <a class="tag" href="?q=medical+image+segmentation">medical image segmentation</a>
+        <a class="tag" href="?q=quantum+error+correction">quantum error correction</a>
+      </div>
+    </div>
+  </div>
+{% endif %}
+{% endblock %}

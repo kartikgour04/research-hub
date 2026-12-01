@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% block title %}Projects{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Projects</h1>
+    <p>Private workspaces. Only members can see a project's papers, comments and tasks.</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'project_create' %}"><i class="bi bi-plus-lg"></i> New project</a>
+</div>
+<div class="row g-3">
+  {% for m in memberships %}
+    <div class="col-md-6 col-xl-4">
+      <a class="card card-soft project-card h-100 text-reset text-decoration-none" href="{{ m.project.get_absolute_url }}">
+        <div class="card-body">
+          <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+            <h2 class="h6 fw-bold mb-0">{{ m.project.title }}</h2>
+            <span class="role-badge role-{{ m.role }}">{{ m.get_role_display }}</span>
+          </div>
+          <p class="small text-muted-2 clamp-2 mb-3">{{ m.project.description|default:'No description.' }}</p>
+          <div class="d-flex gap-3 meta">
+            <span><i class="bi bi-journal-text"></i> {{ m.paper_count }}</span>
+            <span><i class="bi bi-people"></i> {{ m.member_count }}</span>
+            <span><i class="bi bi-check2-square"></i> {{ m.open_tasks }} open</span>
+          </div>
+        </div>
+        <div class="card-footer bg-transparent meta small">Owner: {{ m.project.owner.profile.display_name }} · created {{ m.project.created_at|date:'M j, Y' }}</div>
+      </a>
+    </div>
+  {% empty %}
+    <div class="col-12">
+      <div class="card card-soft empty-state">
+        <i class="bi bi-people"></i>
+        <p class="mb-3">You are not in any project yet. Start one and invite your team, or ask a project owner to add you.</p>
+        <div><a class="btn btn-primary btn-sm" href="{% url 'project_create' %}">Create a project</a></div>
+      </div>
+    </div>
+  {% endfor %}
+</div>
+{% endblock %}

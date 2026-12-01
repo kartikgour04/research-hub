@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}{{ paper.title|truncatechars:60 }}{% endblock %}
+{% block content %}
+<nav aria-label="breadcrumb">
+  <ol class="breadcrumb small">
+    {% if is_owner %}<li class="breadcrumb-item"><a href="{% url 'paper_list' %}">Library</a></li>{% else %}<li class="breadcrumb-item">Shared paper</li>{% endif %}
+    <li class="breadcrumb-item active text-truncate" aria-current="page" style="max-width: 30rem">{{ paper.title }}</li>
+  </ol>
+</nav>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <div class="card card-soft">
+      <div class="card-body p-4">
+        <div class="d-flex flex-wrap gap-2 mb-2">
+          <span class="source-badge">{{ paper.get_source_display }}</span>
+          {% if paper.year %}<span class="source-badge">{{ paper.year }}</span>{% endif %}
+          {% if paper.arxiv_id %}<span class="source-badge">arXiv:{{ paper.arxiv_id }}</span>{% endif %}
+        </div>
+        <h1 class="h3 fw-bold mb-2">{{ paper.title }}</h1>
+        <div class="mb-3">
+          {% for name in paper.author_list %}<a class="text-decoration-none" href="{% url 'paper_list' %}?author={{ name|urlencode }}">{{ name }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+        </div>
+        <div class="d-flex flex-wrap gap-2 mb-4">
+          {% if paper.pdf %}<a class="btn btn-primary btn-sm" href="{% url 'paper_pdf' paper.pk %}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i> Open PDF</a>{% endif %}
+          {% if paper.link %}<a class="btn btn-outline-secondary btn-sm" href="{{ paper.link }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right"></i> {% if paper.arxiv_id %}arXiv page{% elif paper.doi %}DOI{% else %}Link{% endif %}</a>{% endif %}
+          {% if is_owner %}
+            <a class="btn btn-outline-secondary btn-sm" href="{% url 'paper_edit' paper.pk %}"><i class="bi bi-pencil"></i> Edit</a>
+            <a class="btn btn-outline-danger btn-sm" href="{% url 'paper_delete' paper.pk %}"><i class="bi bi-trash"></i> Delete</a>
+          {% endif %}
+        </div>
+
+        <div class="eyebrow mb-2">Abstract</div>
+        {% if paper.abstract %}<p class="abstract">{{ paper.abstract }}</p>{% else %}<p class="meta">No abstract yet.{% if is_owner %} <a href="{% url 'paper_edit' paper.pk %}">Add one</a> to improve recommendations.{% endif %}</p>{% endif %}
+
+        <div class="eyebrow mt-4 mb-2">Tags</div>
+        <div class="d-flex flex-wrap gap-1">
+          {% for t in paper.tags.all %}<a class="tag" href="{% url 'paper_list' %}?tag={{ t.name|urlencode }}">{{ t.name }}</a>{% empty %}<span class="meta">No tags yet.</span>{% endfor %}
+        </div>
+
+        {% if suggested_tags %}
+        <div class="mt-3 p-3 rounded-3" style="background: var(--rh-accent-soft)">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <div class="small fw-semibold"><i class="bi bi-stars"></i> Suggested tags from TF-IDF keywords</div>
+          </div>
+          {% if is_owner %}
+          <form method="post" action="{% url 'paper_apply_tags' paper.pk %}" class="d-flex flex-wrap gap-2 align-items-center">{% csrf_token %}
+            {% for k in suggested_tags %}
+              <input type="checkbox" class="btn-check" name="keyword" value="{{ k }}" id="kw{{ forloop.counter }}" checked autocomplete="off">
+              <label class="tag tag-outline" for="kw{{ forloop.counter }}" style="cursor:pointer">{{ k }}</label>
+            {% endfor %}
+            <button class="btn btn-primary btn-sm ms-auto" type="submit">Add selected</button>
+          </form>
+          {% else %}
+            <div class="d-flex flex-wrap gap-1">{% for k in suggested_tags %}<span class="tag tag-outline">{{ k }}</span>{% endfor %}</div>
+          {% endif %}
+        </div>
+        {% endif %}
+
+        {% if folders %}
+        <div class="eyebrow mt-4 mb-2">Your folders</div>
+        <div class="d-flex flex-wrap gap-1">{% for f in folders %}<a class="tag tag-neutral" href="{% url 'paper_list' %}?folder={{ f.pk }}"><i class="bi bi-folder2"></i> {{ f.name }}</a>{% endfor %}</div>
+        {% endif %}
+      </div>
+      <div class="card-footer bg-transparent meta d-flex flex-wrap justify-content-between gap-2 px-4">
+        <span>Added by <a href="{% url 'user_profile' paper.uploaded_by.username %}">{{ paper.uploaded_by.profile.display_name }}</a> {{ paper.created_at|timesince }} ago</span>
+        {% if paper.doi %}<span>DOI: {{ paper.doi }}</span>{% endif %}
+      </div>
+    </div>
+
+    <div class="card card-soft mt-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="bi bi-quote"></i> Cite this paper</span>
+        <div class="d-flex gap-2">
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'paper_cite' paper.pk 'bibtex' %}"><i class="bi bi-download"></i> .bib</a>
+          <a class="btn btn-sm btn-outline-secondary" href="{% url 'paper_cite' paper.pk 'apa' %}"><i class="bi bi-download"></i> APA</a>
+        </div>
+      </div>
+      <div class="card-body">
+        <ul class="nav nav-pills nav-sm mb-2 small" role="tablist">
+          <li class="nav-item"><button class="nav-link active py-1" data-bs-toggle="pill" data-bs-target="#cite-apa" type="button">APA</button></li>
+          <li class="nav-item"><button class="nav-link py-1" data-bs-toggle="pill" data-bs-target="#cite-bib" type="button">BibTeX</button></li>
+        </ul>
+        <div class="tab-content">
+          <div class="tab-pane fade show active" id="cite-apa">
+            <pre class="citation-box" id="apaText">{{ apa }}</pre>
+            <button class="btn btn-sm btn-soft mt-2" data-copy-target="#apaText"><i class="bi bi-clipboard"></i> Copy</button>
+          </div>
+          <div class="tab-pane fade" id="cite-bib">
+            <pre class="citation-box" id="bibText">{{ bibtex }}</pre>
+            <button class="btn btn-sm btn-soft mt-2" data-copy-target="#bibText"><i class="bi bi-clipboard"></i> Copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="sticky-side d-flex flex-column gap-3">
+      <div class="card card-soft">
+        <div class="card-header"><i class="bi bi-intersect"></i> Similar papers</div>
+        <div class="list-group list-group-flush">
+          {% for other, score in similar %}
+            <a class="list-group-item list-group-item-action" href="{{ other.get_absolute_url }}">
+              <div class="d-flex justify-content-between gap-2">
+                <span class="small fw-semibold clamp-2">{{ other.title }}</span>
+                <span class="score">{{ score|floatformat:2 }}</span>
+              </div>
+              <div class="score-bar mt-2"><span style="width: {{ score|percent }}%"></span></div>
+              <div class="meta mt-1">{{ other.short_authors|truncatechars:50 }}{% if other.year %} · {{ other.year }}{% endif %}</div>
+            </a>
+          {% empty %}
+            <div class="list-group-item meta small">Add more papers with abstracts and suggestions will appear here.</div>
+          {% endfor %}
+        </div>
+        <div class="card-footer bg-transparent meta small">TF-IDF on titles and abstracts, ranked by cosine similarity.</div>
+      </div>
+
+      <div class="card card-soft">
+        <div class="card-header"><i class="bi bi-people"></i> In your projects</div>
+        <div class="list-group list-group-flush">
+          {% for link in shared_in %}
+            <a class="list-group-item list-group-item-action d-flex justify-content-between" href="{% url 'project_paper' link.project.pk paper.pk %}">
+              <span>{{ link.project.title }}</span><span class="meta"><i class="bi bi-chat"></i> Discuss</span>
+            </a>
+          {% empty %}
+            <div class="list-group-item meta small">Not shared in any project yet.</div>
+          {% endfor %}
+        </div>
+        {% if share_targets %}
+        <div class="card-body border-top">
+          <form method="post" action="{% url 'share_paper' %}" class="d-flex gap-2">{% csrf_token %}
+            <input type="hidden" name="paper" value="{{ paper.pk }}">
+            <input type="hidden" name="next" value="{{ request.path }}">
+            <select class="form-select form-select-sm" name="project" aria-label="Project" required>
+              <option value="">Share into project…</option>
+              {% for p in share_targets %}<option value="{{ p.pk }}">{{ p.title }}</option>{% endfor %}
+            </select>
+            <button class="btn btn-sm btn-primary" type="submit">Share</button>
+          </form>
+        </div>
+        {% endif %}
+      </div>
+
+      {% if is_owner %}
+      <form method="post" action="{% url 'paper_refresh_keywords' paper.pk %}" class="text-center">{% csrf_token %}
+        <button class="btn btn-link btn-sm meta" type="submit"><i class="bi bi-arrow-repeat"></i> Recalculate keywords</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

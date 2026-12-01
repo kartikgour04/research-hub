@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% block title %}Your profile{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Your profile</h1>
+    <p>How you appear to your project teams.</p>
+  </div>
+  <a class="btn btn-outline-secondary" href="{% url 'user_profile' user.username %}"><i class="bi bi-eye"></i> View public profile</a>
+</div>
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card card-soft">
+      <div class="card-body text-center p-4">
+        {% include 'includes/avatar.html' with person=user size='lg' %}
+        <h2 class="h5 mt-3 mb-0">{{ user.profile.display_name }}</h2>
+        <div class="meta">@{{ user.username }}</div>
+        {% if user.profile.institution %}<div class="mt-2"><i class="bi bi-building"></i> {{ user.profile.institution }}</div>{% endif %}
+        <div class="d-flex flex-wrap justify-content-center gap-1 mt-3">
+          {% for i in user.profile.interest_list %}<span class="tag">{{ i }}</span>{% endfor %}
+        </div>
+      </div>
+      <div class="card-footer bg-transparent d-flex text-center">
+        <div class="flex-fill"><div class="fw-bold">{{ stats.papers }}</div><div class="meta">Papers</div></div>
+        <div class="flex-fill"><div class="fw-bold">{{ stats.projects }}</div><div class="meta">Projects</div></div>
+        <div class="flex-fill"><div class="fw-bold">{{ stats.tasks }}</div><div class="meta">Open tasks</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card card-soft">
+      <div class="card-header">Edit details</div>
+      <div class="card-body">
+        <form method="post" enctype="multipart/form-data" novalidate>{% csrf_token %}
+          <div class="row">
+            <div class="col-md-6">{% include 'includes/field.html' with field=profile_form.full_name %}</div>
+            <div class="col-md-6">{% include 'includes/field.html' with field=user_form.email %}</div>
+          </div>
+          {% include 'includes/field.html' with field=profile_form.institution %}
+          {% include 'includes/field.html' with field=profile_form.interests %}
+          {% include 'includes/field.html' with field=profile_form.bio %}
+          {% include 'includes/field.html' with field=profile_form.avatar %}
+          <div class="d-flex gap-2">
+            <button class="btn btn-primary" type="submit">Save profile</button>
+            <a class="btn btn-outline-secondary" href="{% url 'password_change' %}">Change password</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,34 @@
+{% extends 'base.html' %}
+{% block title %}{{ person.profile.display_name }}{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card card-soft">
+      <div class="card-body p-4">
+        <div class="d-flex flex-wrap align-items-center gap-3">
+          {% include 'includes/avatar.html' with person=person size='lg' %}
+          <div>
+            <h1 class="h4 mb-0">{{ person.profile.display_name }}</h1>
+            <div class="meta">@{{ person.username }}{% if person.profile.institution %} · {{ person.profile.institution }}{% endif %}</div>
+            <div class="d-flex flex-wrap gap-1 mt-2">{% for i in person.profile.interest_list %}<span class="tag">{{ i }}</span>{% endfor %}</div>
+          </div>
+        </div>
+        {% if person.profile.bio %}<p class="mt-4 mb-0 abstract">{{ person.profile.bio }}</p>{% endif %}
+      </div>
+    </div>
+    <div class="card card-soft mt-4">
+      <div class="card-header">Projects you share</div>
+      <ul class="list-group list-group-flush">
+        {% for m in shared_projects %}
+          <li class="list-group-item d-flex justify-content-between align-items-center">
+            <a href="{{ m.project.get_absolute_url }}">{{ m.project.title }}</a>
+            <span class="role-badge role-{{ m.role }}">{{ m.get_role_display }}</span>
+          </li>
+        {% empty %}
+          <li class="list-group-item meta">You don't share any projects with {{ person.profile.display_name }} yet.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}{% if is_new %}Add paper{% else %}Edit paper{% endif %}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>{% if is_new %}Add a paper{% else %}Edit paper{% endif %}</h1>
+    <p>{% if is_new %}Fill in the details yourself, look them up by DOI, or upload the PDF.{% else %}{{ paper.title }}{% endif %}</p>
+  </div>
+  <a class="btn btn-outline-secondary" href="{% if paper %}{{ paper.get_absolute_url }}{% else %}{% url 'paper_list' %}{% endif %}">Cancel</a>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-8">
+    <form method="post" enctype="multipart/form-data" class="card card-soft" novalidate>{% csrf_token %}
+      <div class="card-body p-4">
+        {% if prefill_source %}<input type="hidden" name="prefill_source" value="{{ prefill_source }}">{% endif %}
+        {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors|join:' ' }}</div>{% endif %}
+        {% include 'includes/field.html' with field=form.title %}
+        <div class="row">
+          <div class="col-md-9">{% include 'includes/field.html' with field=form.authors %}</div>
+          <div class="col-md-3">{% include 'includes/field.html' with field=form.year %}</div>
+        </div>
+        {% include 'includes/field.html' with field=form.abstract %}
+        <div class="row">
+          <div class="col-md-6">{% include 'includes/field.html' with field=form.doi %}</div>
+          <div class="col-md-6">{% include 'includes/field.html' with field=form.url %}</div>
+        </div>
+        {% include 'includes/field.html' with field=form.pdf %}
+        {% include 'includes/field.html' with field=form.tags_text %}
+        {% if form.folders %}{% include 'includes/field.html' with field=form.folders %}{% endif %}
+      </div>
+      <div class="card-footer bg-transparent d-flex gap-2 p-3">
+        <button class="btn btn-primary" type="submit"><i class="bi bi-check2"></i> {% if is_new %}Save paper{% else %}Save changes{% endif %}</button>
+        {% if paper %}<a class="btn btn-outline-danger ms-auto" href="{% url 'paper_delete' paper.pk %}"><i class="bi bi-trash"></i> Delete</a>{% endif %}
+      </div>
+    </form>
+  </div>
+  <div class="col-lg-4">
+    {% if is_new %}
+    <div class="card card-soft mb-3">
+      <div class="card-body">
+        <div class="section-title"><i class="bi bi-upc-scan"></i> Fill from DOI</div>
+        <p class="small text-muted-2">Fetch title, authors, year and abstract from CrossRef.</p>
+        <form method="get" action="{% url 'doi_lookup' %}" class="d-flex gap-2">
+          <input class="form-control" name="doi" placeholder="10.1038/nature14539" aria-label="DOI">
+          <button class="btn btn-outline-primary" type="submit">Fetch</button>
+        </form>
+      </div>
+    </div>
+    <div class="card card-soft">
+      <div class="card-body">
+        <div class="section-title"><i class="bi bi-stars"></i> What happens on save</div>
+        <ul class="small text-muted-2 mb-0 ps-3">
+          <li>Keywords are extracted with TF-IDF and offered as tags.</li>
+          <li>If you upload a PDF without an abstract, the first pages fill it in.</li>
+          <li>The paper starts appearing in similar-paper suggestions.</li>
+          <li>PDFs must be under 10 MB.</li>
+        </ul>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
