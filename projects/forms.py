@@ -9,7 +9,10 @@ class ProjectForm(forms.ModelForm):
     class Meta:
         model = Project
         fields = ('title', 'description')
-        widgets = {'description': forms.Textarea(attrs={'rows': 4})}
+        widgets = {
+            'title': forms.TextInput(attrs={'placeholder': 'e.g. Literature review on transformers'}),
+            'description': forms.Textarea(attrs={'rows': 4, 'placeholder': 'What is this project about?'}),
+        }
 
 
 class InviteForm(forms.Form):
@@ -56,16 +59,23 @@ class TaskForm(forms.ModelForm):
         model = Task
         fields = ('title', 'description', 'assignee', 'status', 'due_date')
         widgets = {
-            'description': forms.Textarea(attrs={'rows': 3}),
+            'title': forms.TextInput(attrs={'placeholder': 'What needs to be done?'}),
+            'description': forms.Textarea(attrs={'rows': 2, 'placeholder': 'Optional details…'}),
             'due_date': forms.DateInput(attrs={'type': 'date'}, format='%Y-%m-%d'),
         }
+        labels = {'due_date': 'Due date', 'assignee': 'Assign to'}
 
     def __init__(self, *args, project=None, **kwargs):
         super().__init__(*args, **kwargs)
+        # Status is optional on the form: new tasks start in "To do".
+        self.fields['status'].required = False
         members = User.objects.filter(memberships__project=project).order_by('username')
         self.fields['assignee'].queryset = members
         self.fields['assignee'].label_from_instance = lambda u: u.profile.display_name if hasattr(u, 'profile') else u.username
         self.fields['assignee'].empty_label = 'Unassigned'
+
+    def clean_status(self):
+        return self.cleaned_data.get('status') or self.instance.status or Task.TODO
 
 
 class AddPaperForm(forms.Form):

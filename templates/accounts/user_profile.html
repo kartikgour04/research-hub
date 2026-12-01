@@ -3,7 +3,7 @@
 {% block content %}
 <div class="row justify-content-center">
   <div class="col-lg-8">
-    <div class="card card-soft">
+    <div class="card-soft">
       <div class="card-body p-4">
         <div class="d-flex flex-wrap align-items-center gap-3">
           {% include 'includes/avatar.html' with person=person size='lg' %}
@@ -16,7 +16,7 @@
         {% if person.profile.bio %}<p class="mt-4 mb-0 abstract">{{ person.profile.bio }}</p>{% endif %}
       </div>
     </div>
-    <div class="card card-soft mt-4">
+    <div class="card-soft mt-4">
       <div class="card-header">Projects you share</div>
       <ul class="list-group list-group-flush">
         {% for m in shared_projects %}

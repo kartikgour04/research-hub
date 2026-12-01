@@ -44,7 +44,6 @@ INSTALLED_APPS = [
     'accounts',
     'papers',
     'projects',
-    'insights',
     'discovery',
 ]
 
@@ -149,9 +148,6 @@ CACHES = {
 # --- External APIs ----------------------------------------------------------
 
 EXTERNAL_API_TIMEOUT = int(os.environ.get('EXTERNAL_API_TIMEOUT', '15'))
-# CrossRef asks API clients to identify themselves; set a contact address to
-# join its "polite" pool. Left empty by default.
-CROSSREF_MAILTO = os.environ.get('CROSSREF_MAILTO', '')
 
 # --- Production hardening ---------------------------------------------------
 

@@ -5,15 +5,11 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.db.models import Count, Q
-from django.http import HttpResponse, JsonResponse
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.utils.text import slugify
 from django.views.decorators.http import require_POST
-
-from papers import citations
-from papers.models import Paper
 
 from . import events
 from .access import get_membership, require_editor, require_owner
@@ -120,17 +116,6 @@ def project_delete(request, project_id):
             'cancel_url': project.get_absolute_url(),
         },
     )
-
-
-@login_required
-def project_export(request, project_id):
-    membership = get_membership(request, project_id)
-    papers = Paper.objects.filter(project_links__project=membership.project).order_by('title')
-    style = 'apa' if request.GET.get('style') == 'apa' else 'bibtex'
-    response = HttpResponse(citations.export(papers, style), content_type='text/plain; charset=utf-8')
-    name = slugify(membership.project.title)[:60] or 'project'
-    response['Content-Disposition'] = f'attachment; filename="{name}.{"txt" if style == "apa" else "bib"}"'
-    return response
 
 
 # --- Members ----------------------------------------------------------------
@@ -302,8 +287,6 @@ def project_paper(request, project_id, paper_id):
     comments = list(
         Comment.objects.filter(project=project, paper=paper).select_related('author__profile')
     )
-    from insights.services import similar_papers
-
     context = {
         'project': project,
         'membership': membership,
@@ -313,7 +296,6 @@ def project_paper(request, project_id, paper_id):
         'thread': _comment_tree(comments),
         'comment_count': len(comments),
         'form': form,
-        'similar': similar_papers(paper, request.user, limit=3),
         'can_remove': membership.is_owner or (membership.can_edit and link.added_by_id == request.user.id),
     }
     return render(request, 'projects/paper.html', context)
@@ -349,8 +331,9 @@ def task_board(request, project_id):
             events.log(project, request.user, f'created the task "{task.title}"', url)
             if task.assignee:
                 events.notify(task.assignee, f'{_name(request.user)} assigned you "{task.title}" in {project.title}.', url, actor=request.user)
-            messages.success(request, 'Task added.')
+            messages.success(request, f'Task "{task.title}" added.')
             return redirect('task_board', project_id=project.pk)
+        messages.error(request, 'The task could not be added. Please check the highlighted fields.')
     tasks = project.tasks.select_related('assignee__profile')
     only_mine = request.GET.get('mine') == '1'
     if only_mine:

@@ -2,42 +2,39 @@
 {% block title %}Tasks · {{ project.title }}{% endblock %}
 {% block content %}
 {% include 'projects/_header.html' %}
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-  <div class="btn-group btn-group-sm" role="group" aria-label="Filter tasks">
-    <a class="btn {% if not only_mine %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="{% url 'task_board' project.pk %}">All tasks</a>
-    <a class="btn {% if only_mine %}btn-primary{% else %}btn-outline-secondary{% endif %}" href="?mine=1">Assigned to me</a>
-  </div>
-  {% if membership.can_edit %}
-    <button class="btn btn-primary btn-sm" data-bs-toggle="collapse" data-bs-target="#newTask" type="button"><i class="bi bi-plus-lg"></i> New task</button>
-  {% else %}
-    <span class="meta small"><i class="bi bi-eye"></i> Reviewers can view tasks but not change them.</span>
-  {% endif %}
-</div>
 
 {% if membership.can_edit %}
-<div class="collapse {% if form.errors %}show{% endif %} mb-3" id="newTask">
-  <form method="post" class="card card-soft" novalidate>{% csrf_token %}
-    <div class="card-body">
-      <div class="row">
-        <div class="col-md-6">{% include 'includes/field.html' with field=form.title %}</div>
-        <div class="col-md-3 col-6">{% include 'includes/field.html' with field=form.assignee %}</div>
-        <div class="col-md-3 col-6">{% include 'includes/field.html' with field=form.due_date %}</div>
-      </div>
-      {% include 'includes/field.html' with field=form.description %}
-      <input type="hidden" name="status" value="{{ form.status.value|default:'todo' }}">
-      <button class="btn btn-primary" type="submit">Add task</button>
-    </div>
-  </form>
-</div>
+<form method="post" class="card-soft mb-2" novalidate>{% csrf_token %}
+  <div class="quick-add">
+    <input class="form-control qa-title {% if form.title.errors %}is-invalid{% endif %}" name="title" value="{{ form.title.value|default:'' }}" maxlength="200" placeholder="+ Add a task… (e.g. Summarise section 3)" aria-label="Task title" required>
+    <select class="form-select qa-field" name="assignee" aria-label="Assign to">
+      <option value="">Unassigned</option>
+      {% for value, label in form.fields.assignee.choices %}{% if value %}<option value="{{ value }}" {% if form.assignee.value|stringformat:'s' == value|stringformat:'s' %}selected{% endif %}>{{ label }}</option>{% endif %}{% endfor %}
+    </select>
+    <input class="form-control qa-field {% if form.due_date.errors %}is-invalid{% endif %}" type="date" name="due_date" value="{{ form.due_date.value|default:'' }}" aria-label="Due date" title="Due date (optional)">
+    <button class="btn btn-primary" type="submit"><i class="bi bi-plus-lg"></i> Add task</button>
+  </div>
+</form>
+{% for field in form %}{% for error in field.errors %}<div class="text-danger small mb-2"><i class="bi bi-exclamation-circle"></i> {{ field.label }}: {{ error }}</div>{% endfor %}{% endfor %}
+{% else %}
+<div class="card-soft p-3 mb-3 small"><i class="bi bi-eye"></i> As a reviewer you can view tasks but not change them.</div>
 {% endif %}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 my-3">
+  <nav class="project-tabs mb-0" style="font-size: .85rem">
+    <a class="{% if not only_mine %}active{% endif %}" href="{% url 'task_board' project.pk %}">All tasks</a>
+    <a class="{% if only_mine %}active{% endif %}" href="?mine=1">Mine</a>
+  </nav>
+  {% if membership.can_edit %}<span class="meta small d-none d-lg-inline"><i class="bi bi-arrows-move"></i> Drag cards between columns</span>{% endif %}
+</div>
 
 <div class="kanban" {% if membership.can_edit %}data-kanban{% endif %}>
   {% for key, label, tasks in columns %}
     <section class="kanban-col" data-status="{{ key }}">
-      <h2><span class="status-dot status-{{ key }}"></span> {{ label }} <span class="badge text-bg-light border ms-auto" data-count>{{ tasks|length }}</span></h2>
+      <h2><span class="status-dot status-{{ key }}"></span> {{ label }} <span class="count-pill" data-count>{{ tasks|length }}</span></h2>
       <div data-cards>
         {% for task in tasks %}
-          <div class="task-card {% if key == 'done' %}opacity-75{% endif %}" {% if membership.can_edit %}draggable="true" data-move-url="{% url 'task_move' project.pk task.pk %}"{% endif %}>
+          <div class="task-card {% if key == 'done' %}is-done{% endif %}" style="animation-delay: {{ forloop.counter0 }}0ms" {% if membership.can_edit %}draggable="true" data-move-url="{% url 'task_move' project.pk task.pk %}"{% endif %}>
             <div class="d-flex justify-content-between gap-2">
               <div class="task-title">{{ task.title }}</div>
               {% if membership.can_edit %}
@@ -57,13 +54,13 @@
             {% if task.description %}<div class="small text-muted-2 clamp-3 mt-1">{{ task.description }}</div>{% endif %}
             <div class="d-flex flex-wrap align-items-center gap-2 mt-2 meta small">
               {% if task.assignee %}{% include 'includes/avatar.html' with person=task.assignee size='xs' %}<span>{{ task.assignee.profile.display_name }}</span>{% else %}<span><i class="bi bi-person-dash"></i> Unassigned</span>{% endif %}
-              {% if task.due_date %}<span class="ms-auto {% if task.is_overdue %}overdue{% endif %}"><i class="bi bi-calendar-event"></i> {{ task.due_date|date:'M j' }}{% if task.is_overdue %} · overdue{% endif %}</span>{% endif %}
+              {% if task.due_date %}<span class="ms-auto {% if task.is_overdue %}overdue{% endif %}"><i class="bi bi-calendar-event"></i> {{ task.due_date|date:'M j' }}{% if task.is_overdue %} · late{% endif %}</span>{% endif %}
             </div>
             {% if membership.can_edit %}
             <div class="d-flex gap-1 mt-2">
               {% for s_key, s_label in statuses %}
-                <form method="post" action="{% url 'task_move' project.pk task.pk %}" class="{% if s_key == task.status %}d-none{% endif %}">{% csrf_token %}
-                  <button class="btn btn-sm btn-outline-secondary py-0 px-2" name="status" value="{{ s_key }}" data-move-status type="submit">→ {{ s_label }}</button>
+                <form method="post" action="{% url 'task_move' project.pk task.pk %}" {% if s_key == task.status %}hidden{% endif %}>{% csrf_token %}
+                  <button class="move-btn" name="status" value="{{ s_key }}" data-move-status type="submit">→ {{ s_label }}</button>
                 </form>
               {% endfor %}
             </div>
@@ -71,9 +68,8 @@
           </div>
         {% endfor %}
       </div>
-      <div class="meta small text-center py-3 {% if tasks %}d-none{% endif %}" data-empty>No tasks here.</div>
+      <div class="meta small text-center py-4" data-empty {% if tasks %}hidden{% endif %}>Nothing here yet</div>
     </section>
   {% endfor %}
 </div>
-{% if membership.can_edit %}<p class="meta small mt-3"><i class="bi bi-arrows-move"></i> Drag cards between columns, or use the arrow buttons.</p>{% endif %}
 {% endblock %}

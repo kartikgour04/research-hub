@@ -1,0 +1,101 @@
+{% extends 'base.html' %}
+{% load ui %}
+{% block title %}Home{% endblock %}
+{% block content %}
+<section class="welcome">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h1>Hi {{ user.profile.display_name }} 👋</h1>
+      <p>{% if stats.open_tasks %}You have {{ stats.open_tasks }} open task{{ stats.open_tasks|pluralize }}. Let's get going!{% else %}Everything is up to date. What will you read today?{% endif %}</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+      <a class="btn btn-white" href="{% url 'paper_add' %}"><i class="bi bi-plus-lg"></i> Add paper</a>
+      <a class="btn btn-white-ghost" href="{% url 'discover' %}"><i class="bi bi-globe2"></i> Find on arXiv</a>
+    </div>
+  </div>
+</section>
+
+<div class="row g-3 mb-4 stagger">
+  <div class="col-6 col-xl-3"><a class="card-soft stat-card hover-lift text-reset" href="{% url 'paper_list' %}"><span class="stat-icon c1"><i class="bi bi-journal-text"></i></span><div><div class="stat-value" data-count-to="{{ stats.papers }}">{{ stats.papers }}</div><div class="stat-label">Papers</div></div></a></div>
+  <div class="col-6 col-xl-3"><a class="card-soft stat-card hover-lift text-reset" href="{% url 'project_list' %}"><span class="stat-icon c2"><i class="bi bi-people"></i></span><div><div class="stat-value" data-count-to="{{ stats.projects }}">{{ stats.projects }}</div><div class="stat-label">Projects</div></div></a></div>
+  <div class="col-6 col-xl-3"><div class="card-soft stat-card hover-lift"><span class="stat-icon c3"><i class="bi bi-hourglass-split"></i></span><div><div class="stat-value" data-count-to="{{ stats.open_tasks }}">{{ stats.open_tasks }}</div><div class="stat-label">Open tasks</div></div></div></div>
+  <div class="col-6 col-xl-3"><div class="card-soft stat-card hover-lift"><span class="stat-icon c4"><i class="bi bi-check2-all"></i></span><div><div class="stat-value" data-count-to="{{ stats.done_tasks }}">{{ stats.done_tasks }}</div><div class="stat-label">Tasks done</div></div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7 d-flex flex-column gap-4">
+    <section class="card-soft">
+      <div class="section-title px-4 pt-4"><h2><i class="bi bi-check2-square text-primary"></i> My tasks</h2></div>
+      {% for task in my_tasks %}
+        <a class="task-mini" href="{% url 'task_board' task.project_id %}">
+          <span class="status-dot status-{{ task.status }}"></span>
+          <div class="min-w-0 flex-grow-1">
+            <div class="fw-semibold text-truncate">{{ task.title }}</div>
+            <div class="meta">{{ task.project.title }}</div>
+          </div>
+          {% if task.due_date %}<span class="meta small {% if task.is_overdue %}overdue{% endif %}"><i class="bi bi-calendar-event"></i> {{ task.due_date|date:'M j' }}</span>{% endif %}
+        </a>
+      {% empty %}
+        <div class="empty-state py-4"><i class="bi bi-emoji-smile"></i><p class="mb-0">No tasks assigned to you. Nice!</p></div>
+      {% endfor %}
+    </section>
+
+    <section class="card-soft">
+      <div class="section-title px-4 pt-4"><h2><i class="bi bi-clock-history text-primary"></i> Recently added papers</h2><a class="small fw-semibold" href="{% url 'paper_list' %}">See all →</a></div>
+      {% for paper in recent_papers %}
+        <a class="list-row" href="{{ paper.get_absolute_url }}">
+          <span class="paper-icon"><i class="bi {% if paper.pdf %}bi-file-earmark-pdf{% else %}bi-journal-text{% endif %}"></i></span>
+          <div class="min-w-0">
+            <div class="fw-semibold text-truncate">{{ paper.title }}</div>
+            <div class="meta text-truncate">{{ paper.short_authors }}{% if paper.year %} · {{ paper.year }}{% endif %}</div>
+          </div>
+        </a>
+      {% empty %}
+        <div class="empty-state py-4">
+          <i class="bi bi-journal-plus"></i>
+          <h3>Your library is empty</h3>
+          <p>Add your first paper or import one from arXiv.</p>
+          <a class="btn btn-primary btn-sm" href="{% url 'paper_add' %}">Add a paper</a>
+        </div>
+      {% endfor %}
+    </section>
+  </div>
+
+  <div class="col-lg-5 d-flex flex-column gap-4">
+    <section class="card-soft">
+      <div class="section-title px-4 pt-4"><h2><i class="bi bi-people text-primary"></i> My projects</h2><a class="small fw-semibold" href="{% url 'project_list' %}">All →</a></div>
+      {% for m in projects %}
+        <a class="list-row" href="{{ m.project.get_absolute_url }}">
+          <span class="avatar avatar-sm" style="--hue: {{ m.project.title|hue }}; border-radius: .6rem">{{ m.project.title|slice:':1'|upper }}</span>
+          <div class="min-w-0 flex-grow-1"><div class="fw-semibold text-truncate">{{ m.project.title }}</div></div>
+          <span class="role-badge role-{{ m.role }}">{{ m.get_role_display }}</span>
+        </a>
+      {% empty %}
+        <div class="empty-state py-4">
+          <i class="bi bi-people"></i>
+          <p>Work with others by creating a project.</p>
+          <a class="btn btn-primary btn-sm" href="{% url 'project_create' %}">New project</a>
+        </div>
+      {% endfor %}
+    </section>
+
+    <section class="card-soft">
+      <div class="section-title px-4 pt-4"><h2><i class="bi bi-activity text-primary"></i> Team activity</h2></div>
+      <div class="px-4 pb-3">
+        {% for a in activities %}
+          <div class="activity-item">
+            <span class="timeline-dot"></span>
+            <div class="small">
+              <strong>{{ a.actor.profile.display_name|default:'Someone' }}</strong>
+              {% if a.url %}<a class="text-reset" href="{{ a.url }}">{{ a.verb }}</a>{% else %}{{ a.verb }}{% endif %}
+              <div class="meta">{{ a.project.title }} · {{ a.created_at|timesince }} ago</div>
+            </div>
+          </div>
+        {% empty %}
+          <p class="meta py-2 mb-0">Activity from your projects will show up here.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}

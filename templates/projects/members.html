@@ -1,51 +1,50 @@
 {% extends 'base.html' %}
-{% block title %}Members · {{ project.title }}{% endblock %}
+{% block title %}Team · {{ project.title }}{% endblock %}
 {% block content %}
 {% include 'projects/_header.html' %}
 <div class="row g-4">
   <div class="{% if form %}col-lg-8{% else %}col-12{% endif %}">
-    <div class="card card-soft">
-      <div class="card-header">{{ members|length }} member{{ members|length|pluralize }}</div>
-      <ul class="list-group list-group-flush">
+    <div class="card-soft">
+      <div class="section-title px-4 pt-4"><h2>{{ members|length }} member{{ members|length|pluralize }}</h2></div>
+      <div class="stagger">
         {% for m in members %}
-          <li class="list-group-item py-3">
-            <div class="d-flex flex-wrap align-items-center gap-3">
-              {% include 'includes/avatar.html' with person=m.user %}
-              <div class="me-auto">
-                <a class="fw-semibold text-reset" href="{% url 'user_profile' m.user.username %}">{{ m.user.profile.display_name }}</a>
-                <div class="meta">@{{ m.user.username }}{% if m.user.profile.institution %} · {{ m.user.profile.institution }}{% endif %} · joined {{ m.joined_at|date:'M j, Y' }} · {{ m.open_tasks }} open task{{ m.open_tasks|pluralize }}</div>
-              </div>
-              {% if membership.is_owner and not m.is_owner %}
-                <form method="post" action="{% url 'member_role' project.pk m.pk %}" class="d-flex gap-1">{% csrf_token %}
-                  <select name="role" class="form-select form-select-sm" aria-label="Role" onchange="this.form.submit()">
-                    <option value="member" {% if m.role == 'member' %}selected{% endif %}>Member</option>
-                    <option value="reviewer" {% if m.role == 'reviewer' %}selected{% endif %}>Reviewer</option>
-                  </select>
-                  <noscript><button class="btn btn-sm btn-outline-secondary">Save</button></noscript>
-                </form>
-                <form method="post" action="{% url 'member_remove' project.pk m.pk %}" data-confirm="Remove {{ m.user.username }} from this project?">{% csrf_token %}
-                  <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Remove"><i class="bi bi-person-dash"></i></button>
-                </form>
-              {% else %}
-                <span class="role-badge role-{{ m.role }}">{{ m.get_role_display }}</span>
-              {% endif %}
+          <div class="list-row flex-wrap">
+            {% include 'includes/avatar.html' with person=m.user %}
+            <div class="me-auto min-w-0">
+              <a class="fw-semibold text-reset" href="{% url 'user_profile' m.user.username %}">{{ m.user.profile.display_name }}</a>
+              <div class="meta">@{{ m.user.username }}{% if m.user.profile.institution %} · {{ m.user.profile.institution }}{% endif %} · {{ m.open_tasks }} open task{{ m.open_tasks|pluralize }}</div>
             </div>
-          </li>
+            {% if membership.is_owner and not m.is_owner %}
+              <form method="post" action="{% url 'member_role' project.pk m.pk %}">{% csrf_token %}
+                <select name="role" class="form-select form-select-sm" aria-label="Role" onchange="this.form.submit()">
+                  <option value="member" {% if m.role == 'member' %}selected{% endif %}>Member</option>
+                  <option value="reviewer" {% if m.role == 'reviewer' %}selected{% endif %}>Reviewer</option>
+                </select>
+                <noscript><button class="btn btn-sm btn-ghost">Save</button></noscript>
+              </form>
+              <form method="post" action="{% url 'member_remove' project.pk m.pk %}" data-confirm="Remove {{ m.user.username }} from this project?">{% csrf_token %}
+                <button class="btn btn-sm btn-outline-danger" type="submit" aria-label="Remove"><i class="bi bi-person-dash"></i></button>
+              </form>
+            {% else %}
+              <span class="role-badge role-{{ m.role }}">{{ m.get_role_display }}</span>
+            {% endif %}
+          </div>
         {% endfor %}
-      </ul>
+      </div>
     </div>
   </div>
   {% if form %}
   <div class="col-lg-4">
-    <form method="post" class="card card-soft" novalidate>{% csrf_token %}
-      <div class="card-header"><i class="bi bi-person-plus"></i> Invite someone</div>
-      <div class="card-body">
+    <form method="post" class="card-soft" novalidate>{% csrf_token %}
+      <div class="card-body p-4">
+        <h2 class="h6 fw-bold"><i class="bi bi-person-plus text-primary"></i> Invite someone</h2>
+        <p class="meta">They need a Research Hub account first.</p>
         {% include 'includes/form.html' %}
         <button class="btn btn-primary w-100" type="submit">Add to project</button>
-      </div>
-      <div class="card-footer bg-transparent small text-muted-2">
-        <strong>Members</strong> share papers, comment and manage tasks.<br>
-        <strong>Reviewers</strong> read and comment only.
+        <div class="small text-muted-2 mt-3">
+          <div><span class="role-badge role-member">Member</span> shares papers, comments, manages tasks.</div>
+          <div class="mt-2"><span class="role-badge role-reviewer">Reviewer</span> can only read and comment.</div>
+        </div>
       </div>
     </form>
   </div>

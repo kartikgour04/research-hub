@@ -64,3 +64,32 @@ class AuthTests(TestCase):
 
     def test_password_reset_page_renders(self):
         self.assertEqual(self.client.get(reverse('password_reset')).status_code, 200)
+
+
+class SearchAndDashboardTests(TestCase):
+    def setUp(self):
+        from papers.models import Paper
+        from projects.models import Membership, Project, ProjectPaper, Task
+
+        self.me = User.objects.create_user('me', password='pass12345')
+        other = User.objects.create_user('other', password='pass12345')
+        project = Project.objects.create(title='Plant genomics', owner=other)
+        Membership.objects.create(project=project, user=other, role='owner')
+        Membership.objects.create(project=project, user=self.me, role='member')
+        shared = Paper.objects.create(title='Leaf disease detection', authors='X', uploaded_by=other)
+        ProjectPaper.objects.create(project=project, paper=shared, added_by=other)
+        Paper.objects.create(title='Leaf secrets', authors='X', uploaded_by=other)  # not shared
+        Paper.objects.create(title='My leaf notes', authors='Y', uploaded_by=self.me)
+        Task.objects.create(project=project, title='Collect leaf samples')
+        self.client.login(username='me', password='pass12345')
+
+    def test_search_finds_papers_projects_and_tasks(self):
+        response = self.client.get(reverse('search'), {'q': 'leaf'})
+        self.assertContains(response, 'My leaf notes')
+        self.assertContains(response, 'Leaf disease detection')
+        self.assertContains(response, 'Collect leaf samples')
+        self.assertNotContains(response, 'Leaf secrets')
+        self.assertContains(self.client.get(reverse('search'), {'q': 'genomics'}), 'Plant genomics')
+
+    def test_dashboard_renders(self):
+        self.assertEqual(self.client.get(reverse('dashboard')).status_code, 200)

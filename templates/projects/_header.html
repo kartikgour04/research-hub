@@ -1,19 +1,15 @@
+{% load ui %}<a class="small fw-semibold d-inline-block mb-3" href="{% url 'project_list' %}"><i class="bi bi-arrow-left"></i> All projects</a>
 <div class="page-header mb-3">
-  <div>
-    <div class="eyebrow mb-1"><a class="text-reset text-decoration-none" href="{% url 'project_list' %}">Projects</a> / <span class="role-badge role-{{ membership.role }}">{{ membership.get_role_display }}</span></div>
-    <h1>{{ project.title }}</h1>
-    {% if project.description %}<p class="clamp-2" style="max-width: 48rem">{{ project.description }}</p>{% endif %}
+  <div class="d-flex gap-3 align-items-center min-w-0">
+    <span class="project-card"><span class="project-mark" style="--hue: {{ project.title|hue }}">{{ project.title|slice:':1'|upper }}</span></span>
+    <div class="min-w-0">
+      <h1 class="text-truncate">{{ project.title }}</h1>
+      <p class="clamp-2 mt-1" style="max-width: 48rem">{{ project.description|default:'' }} <span class="role-badge role-{{ membership.role }} ms-1">{{ membership.get_role_display }}</span></p>
+    </div>
   </div>
   <div class="d-flex flex-wrap gap-2">
-    <div class="dropdown">
-      <button class="btn btn-outline-secondary dropdown-toggle" data-bs-toggle="dropdown" type="button"><i class="bi bi-download"></i> Export</button>
-      <ul class="dropdown-menu dropdown-menu-end">
-        <li><a class="dropdown-item" href="{% url 'project_export' project.pk %}?style=bibtex">Reading list as BibTeX</a></li>
-        <li><a class="dropdown-item" href="{% url 'project_export' project.pk %}?style=apa">Reading list as APA</a></li>
-      </ul>
-    </div>
     {% if membership.is_owner %}
-      <a class="btn btn-outline-secondary" href="{% url 'project_edit' project.pk %}"><i class="bi bi-gear"></i> Settings</a>
+      <a class="btn btn-ghost" href="{% url 'project_edit' project.pk %}"><i class="bi bi-gear"></i> Settings</a>
     {% else %}
       <form method="post" action="{% url 'project_leave' project.pk %}" data-confirm="Leave this project?">{% csrf_token %}
         <button class="btn btn-outline-danger" type="submit"><i class="bi bi-box-arrow-left"></i> Leave</button>
@@ -21,9 +17,9 @@
     {% endif %}
   </div>
 </div>
-<ul class="nav project-tabs">
-  <li class="nav-item"><a class="nav-link {% if tab == 'overview' %}active{% endif %}" href="{% url 'project_detail' project.pk %}"><i class="bi bi-journal-text"></i> Papers &amp; discussion</a></li>
-  <li class="nav-item"><a class="nav-link {% if tab == 'tasks' %}active{% endif %}" href="{% url 'task_board' project.pk %}"><i class="bi bi-kanban"></i> Tasks</a></li>
-  <li class="nav-item"><a class="nav-link {% if tab == 'members' %}active{% endif %}" href="{% url 'invite_member' project.pk %}"><i class="bi bi-people"></i> Members</a></li>
-  <li class="nav-item"><a class="nav-link {% if tab == 'activity' %}active{% endif %}" href="{% url 'project_activity' project.pk %}"><i class="bi bi-activity"></i> Activity</a></li>
-</ul>
+<nav class="project-tabs">
+  <a class="{% if tab == 'overview' %}active{% endif %}" href="{% url 'project_detail' project.pk %}"><i class="bi bi-journal-text"></i> Papers</a>
+  <a class="{% if tab == 'tasks' %}active{% endif %}" href="{% url 'task_board' project.pk %}"><i class="bi bi-kanban"></i> Tasks</a>
+  <a class="{% if tab == 'members' %}active{% endif %}" href="{% url 'invite_member' project.pk %}"><i class="bi bi-people"></i> Team</a>
+  <a class="{% if tab == 'activity' %}active{% endif %}" href="{% url 'project_activity' project.pk %}"><i class="bi bi-activity"></i> Activity</a>
+</nav>

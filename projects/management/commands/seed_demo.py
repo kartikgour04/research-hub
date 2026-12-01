@@ -12,8 +12,7 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 
-from insights.services import refresh_keywords
-from papers.models import Folder, Paper
+from papers.models import Paper
 from projects import events
 from projects.models import Comment, Membership, Project, ProjectPaper, Task
 
@@ -195,15 +194,8 @@ class Command(BaseCommand):
                 Paper.objects.filter(pk=paper.pk).update(created_at=base_time + datetime.timedelta(days=i * 2))
                 paper.set_tags(tags)
                 papers[(username, key)] = paper
-        for paper in papers.values():
-            refresh_keywords(paper)
 
         asha, ravi, meera = users['asha'], users['ravi'], users['meera']
-        thesis = Folder.objects.create(name='Thesis - Chapter 2', owner=asha)
-        thesis.papers.add(*[papers[('asha', k)] for k in ('transformer', 'bert', 'gpt3', 'bahdanau', 'vit')])
-        generative = Folder.objects.create(name='Generative models', owner=asha)
-        generative.papers.add(*[papers[('asha', k)] for k in ('gan', 'vae', 'ddpm')])
-        Folder.objects.create(name='Graph learning', owner=ravi).papers.add(papers[('ravi', 'gcn')], papers[('ravi', 'gat')])
 
         # Project 1: Asha owns it, Ravi is a member.
         review = self._project(asha, 'Transformer Literature Review',

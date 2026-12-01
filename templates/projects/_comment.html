@@ -10,14 +10,14 @@
         <p class="comment-text small">{{ comment.text }}</p>
       </div>
       <div class="d-flex gap-3 mt-1 small">
-        <a class="text-decoration-none" data-bs-toggle="collapse" href="#reply-{{ comment.pk }}" role="button" aria-expanded="false"><i class="bi bi-reply"></i> Reply</a>
+        <a class="fw-semibold" href="#reply-{{ comment.pk }}" data-toggle="#reply-{{ comment.pk }}"><i class="bi bi-reply"></i> Reply</a>
         {% if comment.author_id == user.id or membership.is_owner or user.is_staff %}
           <form method="post" action="{% url 'comment_delete' project.pk comment.pk %}" data-confirm="Delete this comment and its replies?">{% csrf_token %}
-            <button class="btn btn-link btn-sm p-0 text-danger text-decoration-none small" type="submit"><i class="bi bi-trash"></i> Delete</button>
+            <button class="btn btn-link btn-sm p-0 text-danger small fw-semibold text-decoration-none" type="submit"><i class="bi bi-trash"></i> Delete</button>
           </form>
         {% endif %}
       </div>
-      <form method="post" class="collapse mt-2" id="reply-{{ comment.pk }}">{% csrf_token %}
+      <form method="post" class="mt-2" id="reply-{{ comment.pk }}" hidden>{% csrf_token %}
         <input type="hidden" name="parent_id" value="{{ comment.pk }}">
         <textarea class="form-control form-control-sm" name="text" rows="2" required placeholder="Reply to {{ comment.author.profile.display_name }}…" aria-label="Reply"></textarea>
         <button class="btn btn-primary btn-sm mt-2" type="submit">Post reply</button>

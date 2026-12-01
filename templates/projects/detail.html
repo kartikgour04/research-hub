@@ -5,102 +5,86 @@
 <div class="row g-4">
   <div class="col-lg-8">
     {% if add_form %}
-    <form method="post" action="{% url 'project_add_paper' project.pk %}" class="card card-soft p-3 mb-3">{% csrf_token %}
-      <div class="d-flex flex-wrap gap-2 align-items-center">
-        <i class="bi bi-plus-circle text-primary"></i>
-        <select name="paper" class="form-select" style="flex: 1 1 18rem" aria-label="Paper from your library" required>
-          <option value="">Share a paper from your library…</option>
-          {% for p in add_form.fields.paper.queryset %}<option value="{{ p.pk }}">{{ p.title|truncatechars:90 }}</option>{% endfor %}
-        </select>
-        <button class="btn btn-primary" type="submit">Share</button>
-      </div>
-      {% if not add_form.fields.paper.queryset %}<div class="meta mt-2">All of your papers are already here. <a href="{% url 'paper_add' %}">Add a new paper</a>.</div>{% endif %}
-    </form>
+      {% if add_form.fields.paper.queryset %}
+        <form method="post" action="{% url 'project_add_paper' project.pk %}" class="card-soft p-3 mb-3 d-flex flex-wrap gap-2 align-items-center">{% csrf_token %}
+          <span class="paper-icon"><i class="bi bi-plus-lg"></i></span>
+          <select name="paper" class="form-select" style="flex: 1 1 16rem" aria-label="Paper from your library" required>
+            <option value="">Pick a paper from your library to share…</option>
+            {% for p in add_form.fields.paper.queryset %}<option value="{{ p.pk }}">{{ p.title|truncatechars:90 }}</option>{% endfor %}
+          </select>
+          <button class="btn btn-primary" type="submit">Share</button>
+        </form>
+      {% else %}
+        <div class="card-soft p-3 mb-3 small d-flex align-items-center gap-3">
+          <span class="paper-icon"><i class="bi bi-info-lg"></i></span>
+          <span>All your papers are already shared here. <a class="fw-semibold" href="{% url 'paper_add' %}">Add a new paper</a> to share more.</span>
+        </div>
+      {% endif %}
     {% endif %}
 
-    <div class="card card-soft">
-      <div class="card-header d-flex justify-content-between"><span>Shared papers</span><span class="meta fw-normal">{{ links|length }}</span></div>
+    <div class="d-flex flex-column gap-3 stagger">
       {% for link in links %}
-        <article class="paper-item">
-          <div class="d-flex justify-content-between gap-3">
-            <a class="paper-title" href="{% url 'project_paper' project.pk link.paper.pk %}">{{ link.paper.title }}</a>
-            <a class="btn btn-sm btn-soft flex-shrink-0" href="{% url 'project_paper' project.pk link.paper.pk %}"><i class="bi bi-chat-dots"></i> {{ link.comment_count }}</a>
+        <a class="card-soft paper-card hover-lift" href="{% url 'project_paper' project.pk link.paper.pk %}">
+          <div class="d-flex gap-3 align-items-start">
+            <span class="paper-icon"><i class="bi bi-journal-text"></i></span>
+            <div class="min-w-0 flex-grow-1">
+              <div class="paper-title">{{ link.paper.title }}</div>
+              <div class="meta mt-1">{{ link.paper.short_authors }}{% if link.paper.year %} · {{ link.paper.year }}{% endif %}</div>
+              <div class="meta small mt-2">Shared by {{ link.added_by.profile.display_name|default:'a former member' }} · {{ link.added_at|timesince }} ago</div>
+            </div>
+            <span class="btn btn-soft btn-sm flex-shrink-0"><i class="bi bi-chat-dots"></i> {{ link.comment_count }}</span>
           </div>
-          <div class="meta mt-1">{{ link.paper.short_authors }}{% if link.paper.year %} · {{ link.paper.year }}{% endif %}</div>
-          <div class="d-flex flex-wrap gap-1 mt-2 align-items-center">
-            {% for t in link.paper.tags.all %}<span class="tag">{{ t.name }}</span>{% endfor %}
-            <span class="meta ms-auto small">shared by {{ link.added_by.profile.display_name|default:'a former member' }} · {{ link.added_at|timesince }} ago</span>
-          </div>
-        </article>
+        </a>
       {% empty %}
-        <div class="empty-state">
+        <div class="card-soft empty-state">
           <i class="bi bi-journal-plus"></i>
-          <p class="mb-0">No papers shared yet.{% if membership.can_edit %} Use the box above to share one from your library.{% endif %}</p>
+          <h3>No papers shared yet</h3>
+          <p class="mb-0">{% if membership.can_edit %}Use the box above to share one from your library.{% else %}When members share papers they'll show up here.{% endif %}</p>
         </div>
       {% endfor %}
     </div>
   </div>
 
-  <div class="col-lg-4">
-    <div class="d-flex flex-column gap-3">
-      <div class="card card-soft">
-        <div class="card-header d-flex justify-content-between"><span>Tasks</span><a class="small fw-normal" href="{% url 'task_board' project.pk %}">Open board</a></div>
-        <div class="card-body d-flex justify-content-between text-center">
-          {% for label, key, total in task_summary %}
-            <div class="flex-fill"><div class="h4 fw-bold mb-0">{{ total }}</div><div class="meta"><span class="status-dot status-{{ key }}"></span> {{ label }}</div></div>
-          {% endfor %}
-        </div>
+  <div class="col-lg-4 d-flex flex-column gap-4">
+    <section class="card-soft">
+      <div class="section-title px-4 pt-4"><h2>Tasks</h2><a class="small fw-semibold" href="{% url 'task_board' project.pk %}">Open board →</a></div>
+      <div class="d-flex text-center px-3 pb-4">
+        {% for label, key, total in task_summary %}
+          <div class="flex-fill"><div class="stat-value" data-count-to="{{ total }}">{{ total }}</div><div class="meta mt-1"><span class="status-dot status-{{ key }}"></span> {{ label }}</div></div>
+        {% endfor %}
       </div>
+    </section>
 
-      <div class="card card-soft">
-        <div class="card-header d-flex justify-content-between"><span>Team</span><a class="small fw-normal" href="{% url 'invite_member' project.pk %}">{% if membership.is_owner %}Invite{% else %}View{% endif %}</a></div>
-        <ul class="list-group list-group-flush">
-          {% for m in members %}
-            <li class="list-group-item d-flex align-items-center gap-2">
-              {% include 'includes/avatar.html' with person=m.user size='sm' %}
-              <a class="small text-reset" href="{% url 'user_profile' m.user.username %}">{{ m.user.profile.display_name }}</a>
-              <span class="role-badge role-{{ m.role }} ms-auto">{{ m.get_role_display }}</span>
-            </li>
-          {% endfor %}
-        </ul>
+    <section class="card-soft">
+      <div class="section-title px-4 pt-4"><h2>Team</h2><a class="small fw-semibold" href="{% url 'invite_member' project.pk %}">{% if membership.is_owner %}Invite →{% else %}View →{% endif %}</a></div>
+      <div class="pb-2">
+        {% for m in members %}
+          <a class="list-row py-2" href="{% url 'user_profile' m.user.username %}">
+            {% include 'includes/avatar.html' with person=m.user size='sm' %}
+            <span class="small fw-semibold text-truncate">{{ m.user.profile.display_name }}</span>
+            <span class="role-badge role-{{ m.role }} ms-auto">{{ m.get_role_display }}</span>
+          </a>
+        {% endfor %}
       </div>
+    </section>
 
-      <div class="card card-soft">
-        <div class="card-header">Latest discussion</div>
-        <div class="card-body py-2">
-          {% for c in recent_comments %}
-            <div class="activity-item">
-              {% include 'includes/avatar.html' with person=c.author size='xs' %}
-              <div class="small">
-                <strong>{{ c.author.profile.display_name }}</strong> on
-                <a href="{% url 'project_paper' project.pk c.paper_id %}#comment-{{ c.pk }}">{{ c.paper.title|truncatechars:40 }}</a>
-                <div class="text-muted-2 clamp-2">{{ c.text }}</div>
-              </div>
+    <section class="card-soft">
+      <div class="section-title px-4 pt-4"><h2>Latest comments</h2></div>
+      <div class="px-4 pb-3">
+        {% for c in recent_comments %}
+          <div class="activity-item">
+            {% include 'includes/avatar.html' with person=c.author size='xs' %}
+            <div class="small min-w-0">
+              <strong>{{ c.author.profile.display_name }}</strong> on
+              <a href="{% url 'project_paper' project.pk c.paper_id %}#comment-{{ c.pk }}">{{ c.paper.title|truncatechars:40 }}</a>
+              <div class="text-muted-2 clamp-2">{{ c.text }}</div>
             </div>
-          {% empty %}
-            <div class="meta small py-2">No comments yet. Open a paper to start the discussion.</div>
-          {% endfor %}
-        </div>
+          </div>
+        {% empty %}
+          <p class="meta small mb-0">No comments yet. Open a paper to start talking.</p>
+        {% endfor %}
       </div>
-
-      <div class="card card-soft">
-        <div class="card-header d-flex justify-content-between"><span>Activity</span><a class="small fw-normal" href="{% url 'project_activity' project.pk %}">All</a></div>
-        <div class="card-body py-2">
-          {% for a in activities %}
-            <div class="activity-item">
-              <i class="bi bi-dot text-primary"></i>
-              <div class="small">
-                <strong>{{ a.actor.profile.display_name|default:'Someone' }}</strong>
-                {% if a.url %}<a class="text-reset" href="{{ a.url }}">{{ a.verb }}</a>{% else %}{{ a.verb }}{% endif %}
-                <div class="meta">{{ a.created_at|timesince }} ago</div>
-              </div>
-            </div>
-          {% empty %}
-            <div class="meta small py-2">Nothing yet.</div>
-          {% endfor %}
-        </div>
-      </div>
-    </div>
+    </section>
   </div>
 </div>
 {% endblock %}

@@ -1,4 +1,4 @@
-"""Shared HTTP helper for the arXiv and CrossRef clients.
+"""Shared HTTP helper for the arXiv client.
 
 Clients raise :class:`DiscoveryError` with a friendly message when the service
 cannot be reached, so views never crash when the internet is down.

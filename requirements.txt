@@ -1,6 +1,5 @@
 Django>=5.2,<6.0
 pillow>=11.0
-scikit-learn>=1.6
 pdfplumber>=0.11
 requests>=2.32
 python-dotenv>=1.0

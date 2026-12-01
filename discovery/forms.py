@@ -12,7 +12,6 @@ class ArxivImportForm(forms.Form):
     abstract = forms.CharField(required=False)
     year = forms.IntegerField(required=False, min_value=1800, max_value=2100)
     url = forms.URLField(required=False, max_length=300)
-    doi = forms.CharField(max_length=120, required=False)
     categories = forms.CharField(max_length=200, required=False)
 
     def clean_arxiv_id(self):

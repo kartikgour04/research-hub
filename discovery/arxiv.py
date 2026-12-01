@@ -46,7 +46,6 @@ def parse_arxiv(xml_bytes):
             'year': int(published[:4]) if published[:4].isdigit() else None,
             'url': f'https://arxiv.org/abs/{arxiv_id}' if arxiv_id else abs_url,
             'pdf_url': pdf_url,
-            'doi': _clean(entry.findtext('arxiv:doi', '', ATOM)),
             'categories': categories[:4],
         })
     return results

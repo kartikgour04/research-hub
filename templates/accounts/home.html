@@ -2,37 +2,21 @@
 {% block title %}Welcome{% endblock %}
 {% block content %}
 <section class="hero">
-  <div class="row align-items-center g-5">
-    <div class="col-lg-7">
-      <div class="eyebrow mb-3">For students, scholars and small research groups</div>
-      <h1>Your papers, your team and your insights — <span class="gradient-text">in one place.</span></h1>
-      <p class="lead mt-3">Store and tag papers, discuss them with your project team, track tasks on a shared board,
-        and let TF-IDF surface similar work and keyword trends across your library.</p>
-      <div class="d-flex flex-wrap gap-2 mt-4">
-        <a class="btn btn-primary btn-lg px-4" href="{% url 'signup' %}">Create a free account</a>
-        <a class="btn btn-outline-secondary btn-lg px-4" href="{% url 'login' %}">Log in</a>
-      </div>
-    </div>
-    <div class="col-lg-5">
-      <div class="card card-soft p-3">
-        <div class="eyebrow mb-2">Similar to "Attention Is All You Need"</div>
-        <div class="d-flex flex-column gap-3">
-          <div><div class="d-flex justify-content-between small fw-semibold"><span>BERT: Pre-training of Deep Bidirectional Transformers</span><span class="score">0.41</span></div><div class="score-bar mt-1"><span style="width:41%"></span></div></div>
-          <div><div class="d-flex justify-content-between small fw-semibold"><span>Neural Machine Translation by Jointly Learning to Align</span><span class="score">0.33</span></div><div class="score-bar mt-1"><span style="width:33%"></span></div></div>
-          <div><div class="d-flex justify-content-between small fw-semibold"><span>An Image is Worth 16x16 Words</span><span class="score">0.27</span></div><div class="score-bar mt-1"><span style="width:27%"></span></div></div>
-        </div>
-        <div class="meta mt-3"><i class="bi bi-info-circle"></i> Example of the recommendation panel on every paper page.</div>
-      </div>
-    </div>
+  <span class="hero-pill"><i class="bi bi-stars"></i> Simple research workspace</span>
+  <h1>Keep your papers and your team <span class="gradient-text">in one place.</span></h1>
+  <p class="lead">Save papers, share them with your project team, talk about them, and track who is doing what.</p>
+  <div class="d-flex flex-wrap justify-content-center gap-2 mt-4">
+    <a class="btn btn-primary btn-lg px-4 btn-glow" href="{% url 'signup' %}">Get started — it's free</a>
+    <a class="btn btn-ghost btn-lg px-4" href="{% url 'login' %}">I have an account</a>
   </div>
 </section>
 
 <section class="pb-5">
-  <div class="row g-3">
-    <div class="col-md-6 col-lg-3"><div class="card card-soft feature-card"><span class="stat-icon"><i class="bi bi-collection"></i></span><h3>Paper library</h3><p>Upload PDFs or add metadata, then organise with tags and folders. Search by title, author, keyword or year.</p></div></div>
-    <div class="col-md-6 col-lg-3"><div class="card card-soft feature-card"><span class="stat-icon"><i class="bi bi-people"></i></span><h3>Project workspaces</h3><p>Invite members or reviewers, share papers into a private workspace and discuss them in threaded comments.</p></div></div>
-    <div class="col-md-6 col-lg-3"><div class="card card-soft feature-card"><span class="stat-icon"><i class="bi bi-kanban"></i></span><h3>Task board</h3><p>To do, Doing, Done — with assignees, due dates and drag-and-drop. Notifications keep everyone in the loop.</p></div></div>
-    <div class="col-md-6 col-lg-3"><div class="card card-soft feature-card"><span class="stat-icon"><i class="bi bi-stars"></i></span><h3>Intelligence</h3><p>Similar-paper suggestions, automatic keywords, a charts dashboard and one-click arXiv import.</p></div></div>
+  <div class="row g-3 stagger">
+    <div class="col-md-6 col-lg-3"><div class="card-soft feature-card hover-lift"><span class="stat-icon c1"><i class="bi bi-collection"></i></span><h3>1. Save papers</h3><p>Upload a PDF or type in the details. Add tags so you can find them later.</p></div></div>
+    <div class="col-md-6 col-lg-3"><div class="card-soft feature-card hover-lift"><span class="stat-icon c2"><i class="bi bi-globe2"></i></span><h3>2. Find new ones</h3><p>Search arXiv and import any paper into your library with one click.</p></div></div>
+    <div class="col-md-6 col-lg-3"><div class="card-soft feature-card hover-lift"><span class="stat-icon c3"><i class="bi bi-chat-dots"></i></span><h3>3. Discuss as a team</h3><p>Create a project, invite people and comment on papers together.</p></div></div>
+    <div class="col-md-6 col-lg-3"><div class="card-soft feature-card hover-lift"><span class="stat-icon c4"><i class="bi bi-kanban"></i></span><h3>4. Track tasks</h3><p>A simple To do → Doing → Done board with due dates and owners.</p></div></div>
   </div>
 </section>
 {% endblock %}

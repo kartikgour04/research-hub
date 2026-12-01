@@ -8,12 +8,10 @@ from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from insights.services import refresh_keywords
 from papers.models import Paper
 
 from .arxiv import search_arxiv
 from .base import DiscoveryError
-from .crossref import lookup_doi
 from .forms import ArxivImportForm
 
 PAGE_SIZE = 10
@@ -83,33 +81,11 @@ def import_arxiv(request):
         abstract=data['abstract'],
         year=data['year'],
         url=data['url'],
-        doi=data['doi'],
         arxiv_id=data['arxiv_id'],
         source='arxiv',
         uploaded_by=request.user,
     )
     paper.add_tags(c for c in data['categories'].split(',') if c.strip())
-    refresh_keywords(paper)
     messages.success(request, f'Imported "{paper.title}" into your library.')
     return redirect(back)
 
-
-@login_required
-def doi_lookup(request):
-    doi = request.GET.get('doi', '').strip()
-    if not doi:
-        return redirect('paper_add')
-    try:
-        data = lookup_doi(doi)
-    except DiscoveryError as exc:
-        messages.error(request, str(exc))
-        return redirect('paper_add')
-    existing = Paper.objects.filter(uploaded_by=request.user, doi__iexact=data['doi']).first()
-    if existing:
-        messages.info(request, 'This DOI is already in your library.')
-        return redirect(existing)
-    data['source'] = 'crossref'
-    request.session['paper_prefill'] = data
-    note = '' if data['abstract'] else ' CrossRef had no abstract, so add one if you can.'
-    messages.success(request, f'Filled the form from CrossRef. Check the details and save.{note}')
-    return redirect('paper_add')

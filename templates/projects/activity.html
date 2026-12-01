@@ -2,14 +2,14 @@
 {% block title %}Activity · {{ project.title }}{% endblock %}
 {% block content %}
 {% include 'projects/_header.html' %}
-<div class="card card-soft">
-  <div class="card-body">
+<div class="card-soft">
+  <div class="card-body p-4">
     {% regroup activities by created_at.date as days %}
     {% for day in days %}
-      <div class="eyebrow mt-2 mb-1">{{ day.grouper|date:'l, M j, Y' }}</div>
+      <div class="eyebrow mt-3 mb-1">{{ day.grouper|date:'l, M j, Y' }}</div>
       {% for a in day.list %}
         <div class="activity-item">
-          {% if a.actor %}{% include 'includes/avatar.html' with person=a.actor size='xs' %}{% else %}<i class="bi bi-person"></i>{% endif %}
+          {% if a.actor %}{% include 'includes/avatar.html' with person=a.actor size='xs' %}{% else %}<span class="timeline-dot"></span>{% endif %}
           <div class="small flex-grow-1">
             <strong>{{ a.actor.profile.display_name|default:'Someone' }}</strong>
             {% if a.url %}<a class="text-reset" href="{{ a.url }}">{{ a.verb }}</a>{% else %}{{ a.verb }}{% endif %}
@@ -18,7 +18,7 @@
         </div>
       {% endfor %}
     {% empty %}
-      <div class="empty-state"><i class="bi bi-activity"></i>No activity yet.</div>
+      <div class="empty-state"><i class="bi bi-activity"></i><p class="mb-0">No activity yet.</p></div>
     {% endfor %}
   </div>
 </div>

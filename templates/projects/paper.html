@@ -2,61 +2,51 @@
 {% block title %}{{ paper.title|truncatechars:50 }} · {{ project.title }}{% endblock %}
 {% block content %}
 {% include 'projects/_header.html' %}
-<div class="row g-4">
-  <div class="col-lg-8">
-    <div class="card card-soft">
+<div class="row justify-content-center">
+  <div class="col-xl-9">
+    <article class="card-soft mb-4">
       <div class="card-body p-4">
         <h2 class="h4 fw-bold">{{ paper.title }}</h2>
         <div class="meta mb-3">{{ paper.authors }}{% if paper.year %} · {{ paper.year }}{% endif %}</div>
         <div class="d-flex flex-wrap gap-2 mb-3">
           {% if paper.pdf %}<a class="btn btn-primary btn-sm" href="{% url 'paper_pdf' paper.pk %}" target="_blank" rel="noopener"><i class="bi bi-file-earmark-pdf"></i> Open PDF</a>{% endif %}
-          {% if paper.link %}<a class="btn btn-outline-secondary btn-sm" href="{{ paper.link }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right"></i> Source</a>{% endif %}
-          <a class="btn btn-outline-secondary btn-sm" href="{{ paper.get_absolute_url }}"><i class="bi bi-info-circle"></i> Full details &amp; citation</a>
+          {% if paper.link %}<a class="btn btn-ghost btn-sm" href="{{ paper.link }}" target="_blank" rel="noopener noreferrer"><i class="bi bi-box-arrow-up-right"></i> Open link</a>{% endif %}
           {% if can_remove %}
-            <form method="post" action="{% url 'project_remove_paper' project.pk paper.pk %}" data-confirm="Remove this paper from the project? Its comments here will stay hidden until it is shared again.">{% csrf_token %}
+            <form method="post" action="{% url 'project_remove_paper' project.pk paper.pk %}" data-confirm="Remove this paper from the project? It stays in its owner's library.">{% csrf_token %}
               <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bi bi-x-circle"></i> Remove from project</button>
             </form>
           {% endif %}
         </div>
         {% if paper.abstract %}
           <details open>
-            <summary class="eyebrow mb-2">Abstract</summary>
+            <summary class="eyebrow mb-2" style="cursor: pointer">Abstract</summary>
             <p class="abstract small mb-0">{{ paper.abstract }}</p>
           </details>
         {% endif %}
       </div>
-      <div class="card-footer bg-transparent meta small px-4">Shared by {{ link.added_by.profile.display_name|default:'a former member' }} {{ link.added_at|timesince }} ago</div>
-    </div>
+      <div class="card-footer meta small px-4 py-3">Shared by {{ link.added_by.profile.display_name|default:'a former member' }} {{ link.added_at|timesince }} ago</div>
+    </article>
 
-    <div class="card card-soft mt-4">
-      <div class="card-header"><i class="bi bi-chat-left-text"></i> Discussion <span class="meta fw-normal">({{ comment_count }})</span></div>
-      <div class="card-body">
-        <form method="post" novalidate>{% csrf_token %}
-          {% include 'includes/form.html' %}
-          <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-send"></i> Post comment</button>
+    <section class="card-soft">
+      <div class="card-body p-4">
+        <h2 class="h5 fw-bold mb-3"><i class="bi bi-chat-left-text text-primary"></i> Discussion <span class="meta fw-normal">({{ comment_count }})</span></h2>
+        <form method="post" class="d-flex gap-2 align-items-start mb-4" novalidate>{% csrf_token %}
+          {% include 'includes/avatar.html' with person=user size='sm' %}
+          <div class="flex-grow-1">
+            <textarea class="form-control {% if form.text.errors %}is-invalid{% endif %}" name="text" rows="2" placeholder="Share a thought, question or finding…" aria-label="Comment" required>{{ form.text.value|default:'' }}</textarea>
+            {% for e in form.text.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}
+            <button class="btn btn-primary btn-sm mt-2" type="submit"><i class="bi bi-send"></i> Post comment</button>
+          </div>
         </form>
-        <hr>
-        {% for comment in thread %}
-          {% include 'projects/_comment.html' %}
-        {% empty %}
-          <div class="empty-state py-4"><i class="bi bi-chat"></i>No comments yet. Start the discussion.</div>
-        {% endfor %}
+        <div class="d-flex flex-column gap-2">
+          {% for comment in thread %}
+            {% include 'projects/_comment.html' %}
+          {% empty %}
+            <div class="empty-state py-4"><i class="bi bi-chat"></i><p class="mb-0">No comments yet. Start the discussion!</p></div>
+          {% endfor %}
+        </div>
       </div>
-    </div>
-  </div>
-  <div class="col-lg-4">
-    <div class="card card-soft sticky-side">
-      <div class="card-header"><i class="bi bi-intersect"></i> Related papers you can open</div>
-      <div class="list-group list-group-flush">
-        {% for other, score in similar %}
-          <a class="list-group-item list-group-item-action" href="{{ other.get_absolute_url }}">
-            <div class="d-flex justify-content-between gap-2"><span class="small fw-semibold clamp-2">{{ other.title }}</span><span class="score">{{ score|floatformat:2 }}</span></div>
-          </a>
-        {% empty %}
-          <div class="list-group-item meta small">No related papers yet.</div>
-        {% endfor %}
-      </div>
-    </div>
+    </section>
   </div>
 </div>
 {% endblock %}

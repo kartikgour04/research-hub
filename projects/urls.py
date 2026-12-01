@@ -13,7 +13,6 @@ urlpatterns = [
     path('<int:project_id>/edit/', views.project_edit, name='project_edit'),
     path('<int:project_id>/delete/', views.project_delete, name='project_delete'),
     path('<int:project_id>/leave/', views.project_leave, name='project_leave'),
-    path('<int:project_id>/export/', views.project_export, name='project_export'),
     path('<int:project_id>/activity/', views.project_activity, name='project_activity'),
     path('<int:project_id>/invite/', views.invite_member, name='invite_member'),
     path('<int:project_id>/members/<int:member_id>/role/', views.member_role, name='member_role'),

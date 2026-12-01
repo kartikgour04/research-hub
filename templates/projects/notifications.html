@@ -4,27 +4,25 @@
 <div class="page-header">
   <div>
     <h1>Notifications</h1>
-    <p>Project invitations, task assignments, new papers and replies to your comments.</p>
+    <p>Invites, task assignments, shared papers and replies.</p>
   </div>
   {% if unread_notifications %}
   <form method="post" action="{% url 'notifications_mark_read' %}">{% csrf_token %}
-    <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-check2-all"></i> Mark all read</button>
+    <button class="btn btn-ghost" type="submit"><i class="bi bi-check2-all"></i> Mark all read</button>
   </form>
   {% endif %}
 </div>
-<div class="card card-soft">
-  <div class="list-group list-group-flush">
-    {% for note in notes %}
-      <a class="list-group-item list-group-item-action d-flex gap-3 align-items-start py-3 {% if not note.is_read %}notif-item unread{% endif %}" href="{% url 'notification_open' note.pk %}">
-        <i class="bi {% if note.is_read %}bi-bell{% else %}bi-bell-fill text-primary{% endif %} mt-1"></i>
-        <div class="flex-grow-1">
-          <div>{{ note.message }}</div>
-          <div class="meta">{{ note.created_at|date:'M j, Y H:i' }} · {{ note.created_at|timesince }} ago</div>
-        </div>
-      </a>
-    {% empty %}
-      <div class="empty-state"><i class="bi bi-bell-slash"></i>No notifications yet.</div>
-    {% endfor %}
-  </div>
+<div class="card-soft stagger">
+  {% for note in notes %}
+    <a class="notif-row {% if not note.is_read %}unread{% endif %}" href="{% url 'notification_open' note.pk %}">
+      <span class="notif-icon"><i class="bi {% if note.is_read %}bi-bell{% else %}bi-bell-fill{% endif %}"></i></span>
+      <div class="flex-grow-1">
+        <div class="{% if not note.is_read %}fw-semibold{% endif %}">{{ note.message }}</div>
+        <div class="meta">{{ note.created_at|timesince }} ago</div>
+      </div>
+    </a>
+  {% empty %}
+    <div class="empty-state"><i class="bi bi-bell-slash"></i><h3>All quiet</h3><p class="mb-0">You have no notifications yet.</p></div>
+  {% endfor %}
 </div>
 {% endblock %}

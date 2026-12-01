@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}{% if q %}Search: {{ q }}{% else %}Search{% endif %}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1>Search</h1>
+    <p>{% if q %}{{ total }} result{{ total|pluralize }} for “{{ q }}”{% else %}Find papers, projects and tasks in one place.{% endif %}</p>
+  </div>
+</div>
+
+<form method="get" class="search-box mb-4">
+  <i class="bi bi-search"></i>
+  <input class="form-control" type="search" name="q" value="{{ q }}" placeholder="Type a title, author, tag, project or task…" aria-label="Search" autofocus>
+</form>
+
+{% if q %}
+  {% if total %}
+    <div class="d-flex flex-column gap-4 stagger">
+      {% if results.papers %}
+      <section class="result-group">
+        <h2><i class="bi bi-collection"></i> My library · {{ results.papers|length }}</h2>
+        <div class="card-soft">
+          {% for paper in results.papers %}
+            <a class="list-row" href="{{ paper.get_absolute_url }}">
+              <span class="paper-icon"><i class="bi bi-journal-text"></i></span>
+              <div class="min-w-0"><div class="fw-semibold">{{ paper.title }}</div><div class="meta text-truncate">{{ paper.short_authors }}{% if paper.year %} · {{ paper.year }}{% endif %}</div></div>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if results.shared_papers %}
+      <section class="result-group">
+        <h2><i class="bi bi-share"></i> Shared with me · {{ results.shared_papers|length }}</h2>
+        <div class="card-soft">
+          {% for paper in results.shared_papers %}
+            <a class="list-row" href="{{ paper.get_absolute_url }}">
+              <span class="paper-icon"><i class="bi bi-journal-arrow-down"></i></span>
+              <div class="min-w-0"><div class="fw-semibold">{{ paper.title }}</div><div class="meta text-truncate">{{ paper.short_authors }}{% if paper.year %} · {{ paper.year }}{% endif %}</div></div>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if results.projects %}
+      <section class="result-group">
+        <h2><i class="bi bi-people"></i> Projects · {{ results.projects|length }}</h2>
+        <div class="card-soft">
+          {% for project in results.projects %}
+            <a class="list-row" href="{{ project.get_absolute_url }}">
+              <span class="paper-icon"><i class="bi bi-folder2-open"></i></span>
+              <div class="min-w-0"><div class="fw-semibold">{{ project.title }}</div><div class="meta text-truncate">{{ project.description|default:'No description' }}</div></div>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+
+      {% if results.tasks %}
+      <section class="result-group">
+        <h2><i class="bi bi-check2-square"></i> Tasks · {{ results.tasks|length }}</h2>
+        <div class="card-soft">
+          {% for task in results.tasks %}
+            <a class="list-row" href="{% url 'task_board' task.project_id %}">
+              <span class="status-dot status-{{ task.status }}"></span>
+              <div class="min-w-0 flex-grow-1"><div class="fw-semibold">{{ task.title }}</div><div class="meta">{{ task.project.title }} · {{ task.get_status_display }}</div></div>
+              {% if task.assignee %}{% include 'includes/avatar.html' with person=task.assignee size='xs' %}{% endif %}
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+      {% endif %}
+    </div>
+  {% else %}
+    <div class="card-soft empty-state">
+      <i class="bi bi-search"></i>
+      <h3>Nothing found for “{{ q }}”</h3>
+      <p>Try a shorter word, or look for new papers on arXiv.</p>
+      <a class="btn btn-primary btn-sm" href="{% url 'discover' %}?q={{ q|urlencode }}"><i class="bi bi-globe2"></i> Search arXiv for “{{ q }}”</a>
+    </div>
+  {% endif %}
+{% endif %}
+{% endblock %}

@@ -39,19 +39,15 @@ class Tag(models.Model):
 
 
 class Paper(models.Model):
-    SOURCES = [('manual', 'Manual'), ('upload', 'PDF upload'), ('arxiv', 'arXiv'), ('crossref', 'CrossRef'), ('seed', 'Sample data')]
+    SOURCES = [('manual', 'Manual'), ('upload', 'PDF upload'), ('arxiv', 'arXiv'), ('seed', 'Sample data')]
 
     title = models.CharField(max_length=300)
     authors = models.CharField(max_length=500, help_text='Separate names with commas.')
     abstract = models.TextField(blank=True)
     year = models.PositiveIntegerField(null=True, blank=True)
-    doi = models.CharField('DOI', max_length=120, blank=True)
     url = models.URLField('Link', max_length=300, blank=True)
     arxiv_id = models.CharField('arXiv ID', max_length=40, blank=True, db_index=True)
     pdf = models.FileField(upload_to=pdf_upload_to, blank=True, validators=[validate_pdf])
-    keywords = models.CharField(
-        max_length=300, blank=True, help_text='Keywords suggested by TF-IDF, comma separated.'
-    )
     source = models.CharField(max_length=40, choices=SOURCES, default='manual')
     tags = models.ManyToManyField(Tag, blank=True, related_name='papers')
     uploaded_by = models.ForeignKey(User, on_delete=models.CASCADE)
@@ -73,10 +69,6 @@ class Paper(models.Model):
         return split_authors(self.authors)
 
     @property
-    def keyword_list(self):
-        return [k.strip() for k in self.keywords.split(',') if k.strip()]
-
-    @property
     def short_authors(self):
         names = self.author_list
         if len(names) > 3:
@@ -84,12 +76,8 @@ class Paper(models.Model):
         return ', '.join(names)
 
     @property
-    def doi_url(self):
-        return f'https://doi.org/{self.doi}' if self.doi else ''
-
-    @property
     def link(self):
-        return self.url or self.doi_url
+        return self.url
 
     def set_tags(self, names):
         """Replace this paper's tags with the given names (creating tags as needed)."""
@@ -106,16 +94,3 @@ class Paper(models.Model):
             if name:
                 self.tags.add(Tag.objects.get_or_create(name=name)[0])
 
-
-class Folder(models.Model):
-    name = models.CharField(max_length=80)
-    owner = models.ForeignKey(User, on_delete=models.CASCADE, related_name='folders')
-    papers = models.ManyToManyField(Paper, blank=True, related_name='folders')
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        ordering = ['name']
-        unique_together = ('owner', 'name')
-
-    def __str__(self):
-        return self.name

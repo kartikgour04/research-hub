@@ -6,8 +6,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase, override_settings
 from django.urls import reverse
 
-from . import citations
-from .models import Folder, Paper, split_authors
+from .models import Paper, split_authors
 
 MEDIA = tempfile.mkdtemp()
 FAKE_PDF = b'%PDF-1.4\n%\xe2\xe3\xcf\xd3\n1 0 obj << /Type /Catalog >> endobj\ntrailer << /Root 1 0 R >>\n%%EOF'
@@ -40,7 +39,6 @@ class PaperTests(TestCase):
         self.assertTrue(paper.pdf.name.startswith('papers/') and paper.pdf.name.endswith('.pdf'))
         self.assertEqual(paper.source, 'upload')
         self.assertEqual(sorted(t.name for t in paper.tags.all()), ['attention', 'transformers'])
-        self.assertTrue(paper.keywords)  # TF-IDF keywords saved on add
         self.assertContains(self.client.get(reverse('paper_list')), 'Attention Is All You Need')
         # The owner can download the PDF, an outsider cannot.
         self.assertEqual(self.client.get(reverse('paper_pdf', args=[paper.pk])).status_code, 200)
@@ -72,15 +70,19 @@ class PaperTests(TestCase):
         self.assertNotContains(response, 'Deep Residual Learning')
         self.assertNotContains(response, 'Graph secrets')
 
-    def test_filter_by_year_tag_and_folder(self):
-        a = self.make('Old paper', year=1997)
+    def test_filter_by_tag(self):
+        self.make('Old paper', year=1997)
         b = self.make('New paper', year=2020)
         b.set_tags(['nlp'])
-        folder = Folder.objects.create(name='Thesis', owner=self.user)
-        folder.papers.add(a)
-        self.assertEqual(list(self.client.get(reverse('paper_list'), {'year': 1997}).context['papers']), [a])
         self.assertEqual(list(self.client.get(reverse('paper_list'), {'tag': 'nlp'}).context['papers']), [b])
-        self.assertEqual(list(self.client.get(reverse('paper_list'), {'folder': folder.pk}).context['papers']), [a])
+
+    def test_search_matches_every_word_in_any_field(self):
+        a = self.make('Graph Attention Networks', authors='Petar Velickovic')
+        a.set_tags(['gnn'])
+        self.make('Graph Convolution', authors='Thomas Kipf')
+        papers = self.client.get(reverse('paper_list'), {'q': 'graph velickovic'}).context['papers']
+        self.assertEqual(list(papers), [a])
+        self.assertEqual(list(self.client.get(reverse('paper_list'), {'q': 'GNN'}).context['papers']), [a])
 
     def test_cannot_edit_or_delete_others_papers(self):
         theirs = self.make('Not yours', owner=self.other)
@@ -95,33 +97,8 @@ class PaperTests(TestCase):
         self.assertRedirects(response, reverse('paper_list'))
         self.assertFalse(Paper.objects.filter(pk=mine.pk).exists())
 
-    def test_apply_suggested_tags(self):
-        paper = self.make('Paper', keywords='attention, transformer')
-        self.client.post(reverse('paper_apply_tags', args=[paper.pk]), {'keyword': ['attention', 'injected']})
-        self.assertEqual([t.name for t in paper.tags.all()], ['attention'])
 
-    def test_folders(self):
-        self.client.post(reverse('folder_list'), {'name': 'Reading list'})
-        folder = Folder.objects.get(owner=self.user)
-        response = self.client.post(reverse('folder_list'), {'name': 'reading list'})
-        self.assertContains(response, 'already have a folder')
-        self.client.post(reverse('folder_delete', args=[folder.pk]))
-        self.assertFalse(Folder.objects.exists())
-
-    def test_export_bibtex(self):
-        self.make('Attention Is All You Need', authors='Ashish Vaswani, Noam Shazeer', year=2017, arxiv_id='1706.03762')
-        response = self.client.get(reverse('paper_export'), {'style': 'bibtex'})
-        body = response.content.decode()
-        self.assertIn('@misc{vaswani2017attention', body)
-        self.assertIn('author = {Ashish Vaswani and Noam Shazeer}', body)
-
-
-class CitationTests(TestCase):
+class AuthorTests(TestCase):
     def test_split_authors(self):
         self.assertEqual(split_authors('A. Smith, B. Jones and C. Lee; D. Ray, et al.'), ['A. Smith', 'B. Jones', 'C. Lee', 'D. Ray'])
         self.assertEqual(split_authors('Alexander Anderson'), ['Alexander Anderson'])
-
-    def test_apa(self):
-        user = User.objects.create_user('u')
-        paper = Paper(title='Adam: A Method for Stochastic Optimization', authors='Diederik P. Kingma, Jimmy Ba', year=2015, doi='10.1000/xyz', uploaded_by=user)
-        self.assertEqual(citations.to_apa(paper), 'Kingma, D. P., & Ba, J. (2015). Adam: A Method for Stochastic Optimization. https://doi.org/10.1000/xyz')

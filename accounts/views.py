@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
 
 from .forms import ProfileForm, SignUpForm, UserEmailForm
@@ -64,3 +65,61 @@ def user_profile(request, username):
         'accounts/user_profile.html',
         {'person': person, 'shared_projects': shared_projects},
     )
+
+
+@login_required
+def dashboard(request):
+    from papers.models import Paper
+    from projects.models import Activity, Membership, Task
+
+    user = request.user
+    my_tasks = (
+        Task.objects.filter(assignee=user)
+        .exclude(status=Task.DONE)
+        .select_related('project')[:6]
+    )
+    stats = {
+        'papers': Paper.objects.filter(uploaded_by=user).count(),
+        'projects': Membership.objects.filter(user=user).count(),
+        'open_tasks': Task.objects.filter(assignee=user).exclude(status=Task.DONE).count(),
+        'done_tasks': Task.objects.filter(assignee=user, status=Task.DONE).count(),
+    }
+    context = {
+        'stats': stats,
+        'my_tasks': my_tasks,
+        'recent_papers': Paper.objects.filter(uploaded_by=user)[:5],
+        'projects': Membership.objects.filter(user=user).select_related('project')
+        .order_by('-project__created_at')[:4],
+        'activities': Activity.objects.filter(project__memberships__user=user)
+        .select_related('actor__profile', 'project')[:8],
+    }
+    return render(request, 'accounts/dashboard.html', context)
+
+
+@login_required
+def search(request):
+    """One search box for everything the user can see: papers, projects and tasks."""
+    from papers.models import Paper
+    from papers.views import search_papers
+    from projects.models import Project, Task
+
+    q = request.GET.get('q', '').strip()[:200]
+    results = {'papers': [], 'shared_papers': [], 'projects': [], 'tasks': []}
+    if q:
+        user = request.user
+        results['papers'] = list(search_papers(Paper.objects.filter(uploaded_by=user), q)[:20])
+        results['shared_papers'] = list(
+            search_papers(
+                Paper.objects.filter(project_links__project__memberships__user=user).exclude(uploaded_by=user),
+                q,
+            )[:20]
+        )
+        projects = Project.objects.filter(memberships__user=user)
+        tasks = Task.objects.filter(project__memberships__user=user).select_related('project', 'assignee__profile')
+        for word in q.split():
+            projects = projects.filter(Q(title__icontains=word) | Q(description__icontains=word))
+            tasks = tasks.filter(Q(title__icontains=word) | Q(description__icontains=word))
+        results['projects'] = list(projects.distinct()[:20])
+        results['tasks'] = list(tasks.distinct()[:20])
+    total = sum(len(v) for v in results.values())
+    return render(request, 'accounts/search.html', {'q': q, 'results': results, 'total': total})

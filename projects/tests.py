@@ -32,7 +32,6 @@ class ProjectAccessTests(TestCase):
             reverse('project_activity', args=[self.project.id]),
             reverse('project_paper', args=[self.project.id, self.paper.id]),
             reverse('paper_detail', args=[self.paper.id]),
-            reverse('project_export', args=[self.project.id]),
         ]
         for url in urls:
             self.assertEqual(self.client.get(url).status_code, 404, url)
@@ -167,3 +166,10 @@ class ProjectAccessTests(TestCase):
         self.client.post(reverse('project_delete', args=[self.project.id]))
         self.assertFalse(Project.objects.exists())
         self.assertTrue(Paper.objects.filter(pk=self.paper.pk).exists())
+
+    def test_create_task_with_only_a_title(self):
+        self.login(self.owner)
+        response = self.client.post(reverse('task_board', args=[self.project.id]), {'title': 'Read the abstract'})
+        self.assertRedirects(response, reverse('task_board', args=[self.project.id]))
+        task = Task.objects.get(title='Read the abstract')
+        self.assertEqual(task.status, Task.TODO)
