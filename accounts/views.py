@@ -1,11 +1,18 @@
+from django.conf import settings
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.models import User
+from django.contrib.auth.tokens import default_token_generator
+from django.core.cache import cache
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
+from django.views.decorators.http import require_POST
 
-from .forms import ProfileForm, SignUpForm, UserEmailForm
+from .emails import send_verification_email
+from .forms import ProfileForm, ResendVerificationForm, SignUpForm, UserEmailForm
 
 
 def home(request):
@@ -20,10 +27,62 @@ def signup(request):
     form = SignUpForm(request.POST or None)
     if request.method == 'POST' and form.is_valid():
         user = form.save()
-        login(request, user, backend='django.contrib.auth.backends.ModelBackend')
-        messages.success(request, f'Welcome, {user.profile.display_name}! Your account is ready.')
-        return redirect('dashboard')
+        if user.is_active:  # email verification switched off
+            login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+            messages.success(request, f'Welcome, {user.profile.display_name}! Your account is ready.')
+            return redirect('dashboard')
+        request.session['pending_email'] = user.email
+        if not send_verification_email(request, user):
+            messages.error(request, 'Your account was created, but the email could not be sent. Try "Resend email" below.')
+        return redirect('verification_sent')
     return render(request, 'accounts/signup.html', {'form': form})
+
+
+def verification_sent(request):
+    """'Check your inbox' page with a form to send the link again."""
+    email = request.session.get('pending_email', '')
+    form = ResendVerificationForm(initial={'email': email})
+    return render(request, 'accounts/verification_sent.html', {'email': email, 'form': form})
+
+
+@require_POST
+def resend_verification(request):
+    form = ResendVerificationForm(request.POST)
+    if form.is_valid():
+        email = form.cleaned_data['email'].strip().lower()
+        request.session['pending_email'] = email
+        key = f'verify-resend:{email}'
+        if cache.get(key):
+            messages.info(request, 'An email was sent less than a minute ago. Please check your inbox and spam folder.')
+            return redirect('verification_sent')
+        cache.set(key, True, 60)
+        user = User.objects.filter(email__iexact=email, is_active=False, last_login__isnull=True).first()
+        if user and not send_verification_email(request, user):
+            messages.error(request, 'The email could not be sent right now. Please try again in a few minutes.')
+            return redirect('verification_sent')
+        # Same answer whether or not the address exists, so emails cannot be guessed.
+        messages.success(request, 'If that address belongs to an unconfirmed account, a new link is on its way.')
+    else:
+        messages.error(request, 'Enter a valid email address.')
+    return redirect('verification_sent')
+
+
+def verify_email(request, uidb64, token):
+    try:
+        user = User.objects.get(pk=force_str(urlsafe_base64_decode(uidb64)))
+    except (TypeError, ValueError, OverflowError, User.DoesNotExist):
+        user = None
+    if user is not None and not user.is_active and default_token_generator.check_token(user, token):
+        user.is_active = True
+        user.save(update_fields=['is_active'])
+        request.session.pop('pending_email', None)
+        login(request, user, backend='django.contrib.auth.backends.ModelBackend')
+        messages.success(request, f'Email confirmed. Welcome, {user.profile.display_name}!')
+        return redirect('dashboard')
+    if user is not None and user.is_active:
+        messages.info(request, 'Your email is already confirmed. Please log in.')
+        return redirect('login')
+    return render(request, 'accounts/verification_invalid.html', {'form': ResendVerificationForm()}, status=400)
 
 
 @login_required

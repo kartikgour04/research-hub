@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% block title %}Link expired{% endblock %}
+{% block content %}
+<div class="card-soft auth-card" style="max-width: 30rem">
+  <div class="card-body text-center">
+    <span class="auth-icon"><i class="bi bi-hourglass-bottom"></i></span>
+    <h1 class="h3 mb-2">This link doesn't work</h1>
+    <p class="text-muted-2">It may have expired or already been used. Enter your email and we'll send a fresh one.</p>
+    <form method="post" action="{% url 'resend_verification' %}" class="d-flex gap-2 mt-3">{% csrf_token %}
+      <input class="form-control" type="email" name="email" placeholder="you@example.com" aria-label="Email" required>
+      <button class="btn btn-primary text-nowrap" type="submit">Send new link</button>
+    </form>
+    <p class="small mt-4 mb-0"><a href="{% url 'login' %}">Back to log in</a></p>
+  </div>
+</div>
+{% endblock %}

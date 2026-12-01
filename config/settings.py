@@ -130,9 +130,32 @@ LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'login'
 
-# Password-reset emails print to the console during development.
-EMAIL_BACKEND = os.environ.get('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
-DEFAULT_FROM_EMAIL = os.environ.get('DEFAULT_FROM_EMAIL', 'Research Hub <noreply@localhost>')
+# --- Email -------------------------------------------------------------------
+# Real emails (account verification, password reset) go out over SMTP once
+# EMAIL_HOST_USER and EMAIL_HOST_PASSWORD are set in .env. Without them, emails
+# are printed in the runserver console so development still works.
+EMAIL_HOST = os.environ.get('EMAIL_HOST', 'smtp.gmail.com')
+EMAIL_PORT = int(os.environ.get('EMAIL_PORT', '587'))
+EMAIL_USE_TLS = env_bool('EMAIL_USE_TLS', True)
+EMAIL_HOST_USER = os.environ.get('EMAIL_HOST_USER', '')
+# Gmail app passwords are shown with spaces ("abcd efgh ..."); spaces are removed.
+EMAIL_HOST_PASSWORD = os.environ.get('EMAIL_HOST_PASSWORD', '').replace(' ', '')
+EMAIL_TIMEOUT = int(os.environ.get('EMAIL_TIMEOUT', '15'))
+EMAIL_BACKEND = os.environ.get(
+    'EMAIL_BACKEND',
+    'django.core.mail.backends.smtp.EmailBackend'
+    if EMAIL_HOST_USER and EMAIL_HOST_PASSWORD
+    else 'django.core.mail.backends.console.EmailBackend',
+)
+DEFAULT_FROM_EMAIL = os.environ.get(
+    'DEFAULT_FROM_EMAIL', f'Research Hub <{EMAIL_HOST_USER}>' if EMAIL_HOST_USER else 'Research Hub <noreply@localhost>'
+)
+
+# New accounts must click the link in a verification email before they can log in.
+# Set REQUIRE_EMAIL_VERIFICATION=False to switch this off.
+REQUIRE_EMAIL_VERIFICATION = env_bool('REQUIRE_EMAIL_VERIFICATION', True)
+# Verification and reset links stay valid for this many seconds (default 1 day).
+PASSWORD_RESET_TIMEOUT = int(os.environ.get('LINK_TIMEOUT_SECONDS', str(60 * 60 * 24)))
 
 from django.contrib.messages import constants as message_constants  # noqa: E402
 

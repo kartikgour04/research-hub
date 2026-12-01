@@ -5,7 +5,7 @@ discuss them, and track tasks together.
 
 | Feature | Where |
 |---|---|
-| Signup, login, logout, password reset/change, profile (institution, interests, bio, avatar) | `accounts/` |
+| Signup with email confirmation link, login, logout, password reset by email, profile | `accounts/` |
 | Home page: your stats, your open tasks, recent papers, project activity | `accounts/` |
 | One search box (top bar) for your papers, papers shared with you, projects and tasks | `accounts/` |
 | Paper library: add/edit/delete, PDF upload (PDF-only, ≤ 10 MB, signature checked), link, tags | `papers/` |
@@ -77,6 +77,27 @@ research_hub/
   media/        uploaded PDFs and avatars (git-ignored)
 ```
 
+## Email (signup confirmation and password reset)
+
+New accounts get an email with a confirmation link and cannot log in until they click it
+(the link works for 24 hours; the "Check your inbox" page can resend it). Password reset also
+sends a real email.
+
+Without SMTP settings, emails are printed in the `runserver` console. To send real emails with
+Gmail:
+
+1. Turn on 2-Step Verification for your Google account.
+2. Create an App Password at https://myaccount.google.com/apppasswords.
+3. Put these lines in `.env` (copy `.env.example` first) and restart the server:
+
+```
+EMAIL_HOST_USER=you@gmail.com
+EMAIL_HOST_PASSWORD=your-16-letter-app-password
+```
+
+Other providers work too: set `EMAIL_HOST`, `EMAIL_PORT` and `EMAIL_USE_TLS`.
+Set `REQUIRE_EMAIL_VERIFICATION=False` to let people log in without confirming.
+
 ## PDF text
 
 If a PDF is uploaded without an abstract, `pdfplumber` reads the first pages to fill it in
@@ -121,4 +142,5 @@ demo, but use cloud file storage for real use.
 
 - **arXiv says "a secure connection could not be made"** — a company proxy or antivirus is
   inspecting HTTPS. Set `REQUESTS_CA_BUNDLE` in `.env` to that proxy's CA certificate file.
-- **Password-reset email** — in development it is printed in the `runserver` console.
+- **Emails not arriving** — check the spam folder; make sure `EMAIL_HOST_PASSWORD` is a Gmail
+  *App Password*, not your normal password. Errors are logged in the `runserver` console.

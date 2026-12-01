@@ -1,6 +1,6 @@
 from django import forms
 from django.conf import settings
-from django.contrib.auth.forms import UserCreationForm
+from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
 from django.contrib.auth.models import User
 
 from .models import Profile
@@ -24,6 +24,8 @@ class SignUpForm(UserCreationForm):
     def save(self, commit=True):
         user = super().save(commit=False)
         user.email = self.cleaned_data['email']
+        # Until the email link is clicked the account cannot log in.
+        user.is_active = not settings.REQUIRE_EMAIL_VERIFICATION
         if commit:
             user.save()
             profile = user.profile
@@ -31,6 +33,30 @@ class SignUpForm(UserCreationForm):
             profile.institution = self.cleaned_data.get('institution', '')
             profile.save()
         return user
+
+
+class LoginForm(AuthenticationForm):
+    """Tells people with an unverified email why they cannot log in yet."""
+
+    unverified_user = None
+
+    def clean(self):
+        username = self.cleaned_data.get('username')
+        password = self.cleaned_data.get('password')
+        if username and password:
+            user = User.objects.filter(username=username, is_active=False).first()
+            if user and user.last_login is None and user.check_password(password):
+                self.unverified_user = user
+                raise forms.ValidationError(
+                    'Please confirm your email first. We sent a link to %(email)s.',
+                    code='unverified',
+                    params={'email': user.email},
+                )
+        return super().clean()
+
+
+class ResendVerificationForm(forms.Form):
+    email = forms.EmailField(widget=forms.EmailInput(attrs={'placeholder': 'you@example.com'}))
 
 
 class UserEmailForm(forms.ModelForm):

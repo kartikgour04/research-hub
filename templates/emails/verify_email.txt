@@ -1,0 +1,9 @@
+Hi {{ name }},
+
+Thanks for signing up for Research Hub! Open this link to confirm your email and activate your account:
+
+{{ link }}
+
+The link works for {{ hours }} hours. If you did not create an account, you can ignore this email.
+
+— Research Hub
