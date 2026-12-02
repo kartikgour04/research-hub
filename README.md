@@ -125,15 +125,23 @@ The tests cover signup, wrong password, PDF upload, library and site-wide search
 getting 404, a reviewer blocked from deleting/sharing, comment + reply, adding a task with only a
 title, moving a task to Done, arXiv with no internet (mocked), notifications and redirect safety.
 
-## Deployment (Render or Railway)
+## Deployment (Render)
 
-1. Push to GitHub.
-2. Create a PostgreSQL database and a web service from the repo.
-3. Environment variables: `SECRET_KEY`, `DEBUG=False`, `ALLOWED_HOSTS=your-app.onrender.com`,
-   `CSRF_TRUSTED_ORIGINS=https://your-app.onrender.com`, `DATABASE_URL` (from the database).
-4. Build command: `./build.sh` (installs, collects static files, migrates).
-   Start command: `gunicorn config.wsgi`. Railway/Heroku-style hosts can use the `Procfile`.
-5. Open the live link and test signup, upload and a project.
+The repository includes `render.yaml`, a Render Blueprint that creates the website, a free
+PostgreSQL database and a random `SECRET_KEY` in one step.
+
+1. Sign in at https://render.com with GitHub.
+2. **New > Blueprint**, pick this repository, and confirm.
+3. When asked, enter `EMAIL_HOST_USER` (your Gmail address) and `EMAIL_HOST_PASSWORD`
+   (a Gmail App Password) so signup confirmation and password-reset emails can be sent.
+4. Wait for the first build (it installs packages, collects static files and runs migrations),
+   then open the `https://<name>.onrender.com` link and sign up.
+
+Optional: open the service's **Shell** tab and run `python manage.py createsuperuser` for
+`/admin/`, or `python manage.py seed_demo` for sample data.
+
+Railway or Heroku-style hosts can use the `Procfile` instead, with the environment variables
+from `.env.example`.
 
 Free tiers usually have temporary disks, so uploaded PDFs can vanish on restart; that is fine for a
 demo, but use cloud file storage for real use.
